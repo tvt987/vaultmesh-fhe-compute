@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Cpu, Layers, Plus, RefreshCw, RotateCcw } from "lucide-react";
 import NoiseGrowthChart from "../components/NoiseGrowthChart";
 import NoiseTower3D from "../components/NoiseTower3D";
@@ -8,9 +8,19 @@ import type { TranslationPack } from "../i18n/translations";
 
 interface NoiseTowerTabProps {
   t: TranslationPack;
+  paused?: boolean;
+  onTogglePause?: () => void;
+  cameraResetSeq?: number;
+  onResetCamera?: () => void;
 }
 
-export default function NoiseTowerTab({ t }: NoiseTowerTabProps) {
+export default function NoiseTowerTab({
+  t,
+  paused = false,
+  onTogglePause,
+  cameraResetSeq = 0,
+  onResetCamera
+}: NoiseTowerTabProps) {
   const [scheme, setScheme] = useState<FheScheme>("CKKS");
   const [ringDegreeN, setRingDegreeN] = useState<RingDegree>(16384);
   const [targetDepth, setTargetDepth] = useState<number>(11);
@@ -21,6 +31,12 @@ export default function NoiseTowerTab({ t }: NoiseTowerTabProps) {
   const [extraAdds, setExtraAdds] = useState<number>(0);
   const [bootstrapPulse, setBootstrapPulse] = useState<number>(0);
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>("TOWER");
+
+  useEffect(() => {
+    if (cameraResetSeq > 0) {
+      setCameraPreset("TOWER");
+    }
+  }, [cameraResetSeq]);
 
   const result = useMemo(
     () =>
@@ -142,6 +158,10 @@ export default function NoiseTowerTab({ t }: NoiseTowerTabProps) {
             bootstrapPulse={bootstrapPulse}
             cameraPreset={cameraPreset}
             onCameraChange={setCameraPreset}
+            paused={paused}
+            onTogglePause={onTogglePause}
+            resetSignal={cameraResetSeq}
+            onResetCamera={onResetCamera}
             t={t}
           />
 

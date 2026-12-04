@@ -106,6 +106,19 @@ export interface TranslationPack {
   footerStack: string;
   footerRights: string;
   loadingModule: string;
+  hudPause: string;
+  hudPlay: string;
+  hudResetCam: string;
+  hudPausedGpu: string;
+  hudReducedGpu: string;
+  shortcutsBtn: string;
+  shortcutsTitle: string;
+  shortcutTabs: string;
+  shortcutPlayPause: string;
+  shortcutResetCam: string;
+  shortcutLocale: string;
+  shortcutLegend: string;
+  shortcutClose: string;
 }
 
 export const TRANSLATIONS: Record<Locale, TranslationPack> = {
@@ -226,7 +239,20 @@ export const TRANSLATIONS: Record<Locale, TranslationPack> = {
     btnDownloadExport: "EXPORT FILE",
     footerStack: "VaultMesh FHE Compute v3.0 · .NET 10 Minimal API + React 18 + Three.js RLWE Digital Twin",
     footerRights: "Zero-Server Client Cryptographic Sandbox · Strict OWASP CSP · 100% OpenAPI 3.1.0",
-    loadingModule: "INITIALIZING CRYPTOGRAPHIC MODULE..."
+    loadingModule: "INITIALIZING CRYPTOGRAPHIC MODULE...",
+    hudPause: "PAUSE",
+    hudPlay: "PLAY",
+    hudResetCam: "RESET",
+    hudPausedGpu: "PAUSED | 0 GPU",
+    hudReducedGpu: "REDUCED | 0 GPU",
+    shortcutsBtn: "KEYS",
+    shortcutsTitle: "FHE STUDIO SHORTCUTS",
+    shortcutTabs: "Switch cryptographic workbenches",
+    shortcutPlayPause: "Play / Pause 3D noise tower",
+    shortcutResetCam: "Reset 3D camera smoothly",
+    shortcutLocale: "Toggle EN / VI language",
+    shortcutLegend: "Toggle shortcut legend",
+    shortcutClose: "Close legend"
   },
   vi: {
     brandTitle: "VAULTMESH FHE",
@@ -345,6 +371,19 @@ export const TRANSLATIONS: Record<Locale, TranslationPack> = {
     btnDownloadExport: "TẢI TỆP XUẤT",
     footerStack: "VaultMesh FHE Compute v3.0 · .NET 10 Minimal API + React 18 + Three.js Bản sao số RLWE",
     footerRights: "Môi trường mật mã chạy 100% tại trình duyệt · Chính sách OWASP CSP nghiêm ngặt · OpenAPI 3.1.0",
-    loadingModule: "ĐANG KHỞI TẠO MÔ-ĐUN MẬT MÃ..."
+    loadingModule: "ĐANG KHỞI TẠO MÔ-ĐUN MẬT MÃ...",
+    hudPause: "TẠM DỪNG",
+    hudPlay: "CHẠY",
+    hudResetCam: "ĐẶT LẠI",
+    hudPausedGpu: "TẠM DỪNG | 0 GPU",
+    hudReducedGpu: "GIẢM CHUYỂN ĐỘNG | 0 GPU",
+    shortcutsBtn: "PHÍM TẮT",
+    shortcutsTitle: "PHÍM TẮT STUDIO FHE",
+    shortcutTabs: "Chuyển đổi 4 tab mật mã",
+    shortcutPlayPause: "Tạm dừng / chạy tháp nhiễu 3D",
+    shortcutResetCam: "Đặt lại góc camera 3D mượt",
+    shortcutLocale: "Chuyển đổi ngôn ngữ EN / VI",
+    shortcutLegend: "Bật / tắt bảng phím tắt",
+    shortcutClose: "Đóng bảng phím tắt"
   }
 };

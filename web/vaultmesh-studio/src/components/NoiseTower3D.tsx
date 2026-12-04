@@ -2,6 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import type { CameraPreset, FheScheme, RingDegree } from "../engine/types";
 import type { TranslationPack } from "../i18n/translations";
+import {
+  clampFrameDelta,
+  createFpsWindow,
+  recordFpsFrame,
+  shouldRunRenderLoop
+} from "../utils/studioMotion";
 
 interface NoiseTower3DProps {
   scheme: FheScheme;
@@ -13,6 +19,10 @@ interface NoiseTower3DProps {
   bootstrapPulse: number;
   cameraPreset: CameraPreset;
   onCameraChange: (preset: CameraPreset) => void;
+  paused?: boolean;
+  onTogglePause?: () => void;
+  resetSignal?: number;
+  onResetCamera?: () => void;
   t: TranslationPack;
 }
 
@@ -38,9 +48,14 @@ export default function NoiseTower3D({
   bootstrapPulse,
   cameraPreset,
   onCameraChange,
+  paused = false,
+  onTogglePause,
+  resetSignal = 0,
+  onResetCamera,
   t
 }: NoiseTower3DProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const fpsPillRef = useRef<HTMLSpanElement | null>(null);
   const [webglFailed, setWebglFailed] = useState(false);
 
   const stateRef = useRef({
@@ -52,19 +67,41 @@ export default function NoiseTower3D({
     bootstrapWaveProgress: 1.5
   });
 
+  const pausedRef = useRef(paused);
+  pausedRef.current = paused;
+
+  const labelsRef = useRef({ paused: t.hudPausedGpu, reduced: t.hudReducedGpu });
+  labelsRef.current = { paused: t.hudPausedGpu, reduced: t.hudReducedGpu };
+
+  const syncLoopRef = useRef<(() => void) | null>(null);
+  const renderOnceRef = useRef<(() => void) | null>(null);
+  const resetOrbitRef = useRef<(() => void) | null>(null);
+
   useEffect(() => {
     stateRef.current.noisePercent = noisePercent;
     stateRef.current.overflowed = overflowed;
     stateRef.current.cameraPreset = cameraPreset;
     stateRef.current.ringDegreeN = ringDegreeN;
     stateRef.current.scheme = scheme;
+    renderOnceRef.current?.();
   }, [noisePercent, overflowed, cameraPreset, ringDegreeN, scheme]);
 
   useEffect(() => {
     if (bootstrapPulse > 0) {
       stateRef.current.bootstrapWaveProgress = 0;
+      renderOnceRef.current?.();
     }
   }, [bootstrapPulse]);
+
+  useEffect(() => {
+    if (resetSignal > 0) {
+      resetOrbitRef.current?.();
+    }
+  }, [resetSignal]);
+
+  useEffect(() => {
+    syncLoopRef.current?.();
+  }, [paused, t.hudPausedGpu, t.hudReducedGpu]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -295,21 +332,78 @@ export default function NoiseTower3D({
     let currentVisualNoise = Math.max(0.08, Math.min(1.0, stateRef.current.noisePercent / 100));
     const currentCamPos = new THREE.Vector3(...CAMERA_TARGETS.TOWER.pos);
     const currentLookAt = new THREE.Vector3(...CAMERA_TARGETS.TOWER.look);
+    const desiredPos = new THREE.Vector3();
+    const desiredLook = new THREE.Vector3();
+    const scratchPacketPt = new THREE.Vector3();
     const targetColor = new THREE.Color(0x10b981);
     const liveColor = new THREE.Color(0x10b981);
 
-    let rafId = 0;
-    const clock = new THREE.Clock();
+    // Smooth interactive pointer drag orbit & wheel zoom
+    let dragging = false;
+    let lastX = 0;
+    let lastY = 0;
+    let yawOffset = 0;
+    let pitchOffset = 0;
+    let zoomScale = 1.0;
 
-    const animate = () => {
-      rafId = window.requestAnimationFrame(animate);
-      const dt = Math.min(clock.getDelta(), 0.05);
-      const elapsed = clock.getElapsedTime();
+    const onPointerDown = (ev: PointerEvent) => {
+      dragging = true;
+      lastX = ev.clientX;
+      lastY = ev.clientY;
+    };
+    const onPointerMove = (ev: PointerEvent) => {
+      if (!dragging) return;
+      yawOffset += (ev.clientX - lastX) * 0.008;
+      pitchOffset = Math.max(-2.2, Math.min(2.8, pitchOffset + (ev.clientY - lastY) * 0.015));
+      lastX = ev.clientX;
+      lastY = ev.clientY;
+      if (rafId === null) renderFrame(0, false);
+    };
+    const onPointerUp = () => {
+      dragging = false;
+    };
+    const onWheel = (ev: WheelEvent) => {
+      ev.preventDefault();
+      zoomScale = Math.max(0.68, Math.min(1.5, zoomScale + ev.deltaY * 0.0008));
+      if (rafId === null) renderFrame(0, false);
+    };
+
+    const domEl = renderer.domElement;
+    domEl.style.cursor = "grab";
+    domEl.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp);
+    domEl.addEventListener("wheel", onWheel, { passive: false });
+
+    // Wave 9: 60Hz/120Hz rAF lifecycle with visibilitychange + IntersectionObserver + reduced-motion
+    const reducedMotionQuery =
+      typeof window.matchMedia === "function"
+        ? window.matchMedia("(prefers-reduced-motion: reduce)")
+        : null;
+    let prefersReducedMotion = reducedMotionQuery?.matches ?? false;
+    let isDocHidden = typeof document !== "undefined" ? document.hidden : false;
+    let isInViewport = true;
+    let rafId: number | null = null;
+    let lastFrameTs: number | null = null;
+    let elapsed = 0;
+    const fpsWindow = createFpsWindow(performance.now());
+
+    const setFpsPillState = (text: string, state: "live" | "paused") => {
+      const el = fpsPillRef.current;
+      if (!el) return;
+      el.textContent = text;
+      el.dataset.state = state;
+    };
+
+    const renderFrame = (dt: number, advanceAnim: boolean) => {
+      if (advanceAnim) {
+        elapsed += dt;
+      }
       const s = stateRef.current;
 
-      // Smooth noise-core height & color transition
+      // Smooth noise-core height & color transition (frame-rate-independent exponential damping)
       const desiredRatio = Math.max(0.06, Math.min(1.0, s.noisePercent / 100));
-      currentVisualNoise += (desiredRatio - currentVisualNoise) * Math.min(1, dt * 6.5);
+      currentVisualNoise += (desiredRatio - currentVisualNoise) * (advanceAnim ? 1 - Math.exp(-6.5 * dt) : 1);
 
       const coreH = Math.max(0.18, currentVisualNoise * (towerHeight - 0.08));
       noiseCore.scale.set(1, coreH, 1);
@@ -317,7 +411,7 @@ export default function NoiseTower3D({
       noiseCap.position.y = towerBaseY + coreH + 0.03;
 
       targetColor.setHex(getNoiseHex(s.noisePercent, s.overflowed));
-      liveColor.lerp(targetColor, Math.min(1, dt * 5.5));
+      liveColor.lerp(targetColor, advanceAnim ? 1 - Math.exp(-5.5 * dt) : 1);
       coreMat.color.copy(liveColor);
       coreMat.emissive.copy(liveColor);
       capMat.color.copy(liveColor);
@@ -328,7 +422,9 @@ export default function NoiseTower3D({
 
       // Bootstrapping wave sweep from top down to bottom
       if (s.bootstrapWaveProgress < 1.2) {
-        s.bootstrapWaveProgress += dt * 1.15;
+        if (advanceAnim) {
+          s.bootstrapWaveProgress += dt * 1.15;
+        }
         const p = Math.min(1, s.bootstrapWaveProgress);
         bootstrapWave.position.y = towerBaseY + (1 - p) * towerHeight;
         const scale = 1.0 + Math.sin(p * Math.PI) * 0.35;
@@ -349,29 +445,129 @@ export default function NoiseTower3D({
         gm.rotation.x = elapsed * 0.35;
       });
 
-      // Flowing ciphertext packets along circuit
+      // Flowing ciphertext packets along circuit (zero allocations via scratchPacketPt)
       packets.forEach((pkt, idx) => {
         const u = (elapsed * 0.14 + idx / packets.length) % 1;
-        pkt.position.copy(circuitCurve.getPointAt(u));
+        circuitCurve.getPointAt(u, scratchPacketPt);
+        pkt.position.copy(scratchPacketPt);
       });
 
-      // Smooth camera transition
+      // Smooth exponential camera transition + user drag orbit
       const presetTarget = CAMERA_TARGETS[s.cameraPreset];
-      const desiredPos = new THREE.Vector3(
-        presetTarget.pos[0] + Math.sin(elapsed * 0.25) * 0.28,
-        presetTarget.pos[1],
-        presetTarget.pos[2] + Math.cos(elapsed * 0.25) * 0.22
+      const baseR = Math.hypot(presetTarget.pos[0], presetTarget.pos[2]) * zoomScale;
+      const sway = prefersReducedMotion ? 0 : Math.sin(elapsed * 0.25) * 0.035;
+      const orbitAngle = Math.atan2(presetTarget.pos[0], presetTarget.pos[2]) + yawOffset + sway;
+      desiredPos.set(
+        Math.sin(orbitAngle) * baseR,
+        Math.max(0.8, presetTarget.pos[1] * zoomScale + pitchOffset),
+        Math.cos(orbitAngle) * baseR
       );
-      const desiredLook = new THREE.Vector3(...presetTarget.look);
-      currentCamPos.lerp(desiredPos, Math.min(1, dt * 4.5));
-      currentLookAt.lerp(desiredLook, Math.min(1, dt * 4.5));
+      desiredLook.set(...presetTarget.look);
+      const camAlpha = advanceAnim ? 1 - Math.exp(-4.5 * dt) : 1;
+      currentCamPos.lerp(desiredPos, camAlpha);
+      currentLookAt.lerp(desiredLook, camAlpha);
       camera.position.copy(currentCamPos);
       camera.lookAt(currentLookAt);
 
       renderer.render(scene, camera);
     };
 
-    animate();
+    const animate = (now: number) => {
+      if (
+        !shouldRunRenderLoop({
+          hidden: isDocHidden,
+          inViewport: isInViewport,
+          userPaused: pausedRef.current,
+          reducedMotion: prefersReducedMotion
+        })
+      ) {
+        rafId = null;
+        lastFrameTs = null;
+        return;
+      }
+      rafId = window.requestAnimationFrame(animate);
+      const dt = lastFrameTs === null ? 0 : Math.min(clampFrameDelta(now, lastFrameTs, 0.05), 0.05);
+      lastFrameTs = now;
+
+      renderFrame(dt, true);
+
+      const fpsText = recordFpsFrame(fpsWindow, now, 500);
+      if (fpsText) {
+        setFpsPillState(fpsText, "live");
+      }
+    };
+
+    const syncLoop = () => {
+      const active = shouldRunRenderLoop({
+        hidden: isDocHidden,
+        inViewport: isInViewport,
+        userPaused: pausedRef.current,
+        reducedMotion: prefersReducedMotion
+      });
+      if (active) {
+        if (rafId === null) {
+          lastFrameTs = null;
+          fpsWindow.frames = 0;
+          fpsWindow.windowStartMs = performance.now();
+          setFpsPillState(`${fpsWindow.lastFps} FPS | ${fpsWindow.lastFrameMs.toFixed(1)} ms`, "live");
+          rafId = window.requestAnimationFrame(animate);
+        }
+      } else {
+        if (rafId !== null) {
+          window.cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        lastFrameTs = null;
+        setFpsPillState(prefersReducedMotion ? labelsRef.current.reduced : labelsRef.current.paused, "paused");
+        if (!isDocHidden && isInViewport) {
+          renderFrame(0, false);
+        }
+      }
+    };
+
+    syncLoopRef.current = syncLoop;
+    renderOnceRef.current = () => {
+      if (rafId === null && !isDocHidden && isInViewport) {
+        renderFrame(0, false);
+      }
+    };
+    resetOrbitRef.current = () => {
+      yawOffset = 0;
+      pitchOffset = 0;
+      zoomScale = 1.0;
+      if (rafId === null && !isDocHidden && isInViewport) {
+        renderFrame(0, false);
+      }
+    };
+
+    const onVisibilityChange = () => {
+      isDocHidden = document.hidden;
+      syncLoop();
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+
+    let intersectionObserver: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver !== "undefined") {
+      intersectionObserver = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[entries.length - 1];
+          if (!entry) return;
+          isInViewport = entry.isIntersecting;
+          syncLoop();
+        },
+        { threshold: 0.05 }
+      );
+      intersectionObserver.observe(container);
+    }
+
+    const onReducedMotionChange = (ev: MediaQueryListEvent) => {
+      prefersReducedMotion = ev.matches;
+      syncLoop();
+    };
+    reducedMotionQuery?.addEventListener("change", onReducedMotionChange);
+
+    renderFrame(0, false);
+    syncLoop();
 
     const handleResize = () => {
       if (!container) return;
@@ -380,28 +576,42 @@ export default function NoiseTower3D({
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      if (rafId === null) renderFrame(0, false);
     };
     window.addEventListener("resize", handleResize);
 
     return () => {
+      syncLoopRef.current = null;
+      renderOnceRef.current = null;
+      resetOrbitRef.current = null;
       window.removeEventListener("resize", handleResize);
-      window.cancelAnimationFrame(rafId);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      intersectionObserver?.disconnect();
+      reducedMotionQuery?.removeEventListener("change", onReducedMotionChange);
+      domEl.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+      domEl.removeEventListener("wheel", onWheel);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+
+      const disposedGeos = new Set<THREE.BufferGeometry>();
+      const disposedMats = new Set<THREE.Material>();
+      scene.traverse((obj) => {
+        if (obj instanceof THREE.Mesh || obj instanceof THREE.Line || obj instanceof THREE.LineSegments) {
+          if (!disposedGeos.has(obj.geometry)) {
+            disposedGeos.add(obj.geometry);
+            obj.geometry.dispose();
+          }
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          for (const m of mats) {
+            if (!disposedMats.has(m)) {
+              disposedMats.add(m);
+              m.dispose();
+            }
+          }
+        }
+      });
       renderer.dispose();
-      outerGeo.dispose();
-      outerMat.dispose();
-      coreGeo.dispose();
-      coreMat.dispose();
-      capGeo.dispose();
-      capMat.dispose();
-      baseGeo.dispose();
-      baseMat.dispose();
-      waveGeo.dispose();
-      waveMat.dispose();
-      conduitGeo.dispose();
-      conduitMat.dispose();
-      nodeGeo.dispose();
-      packetGeo.dispose();
-      packetMat.dispose();
       container.replaceChildren();
     };
   }, []);
@@ -458,14 +668,50 @@ export default function NoiseTower3D({
               {preset === "TOWER" ? t.camTower : preset === "CIRCUIT" ? t.camCircuit : t.camTop}
             </button>
           ))}
+          {onTogglePause && (
+            <button
+              type="button"
+              onClick={onTogglePause}
+              aria-pressed={paused}
+              className={`vm-cam-btn ${paused ? "vm-cam-btn-active" : ""}`}
+              title="Space"
+            >
+              {paused ? t.hudPlay : t.hudPause}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              onCameraChange("TOWER");
+              resetOrbitRef.current?.();
+              onResetCamera?.();
+            }}
+            className="vm-cam-btn"
+            title="R"
+          >
+            {t.hudResetCam}
+          </button>
         </div>
-        <span
-          className={`vm-pill ${
-            overflowed ? "vm-pill-crimson" : noisePercent >= 56 ? "vm-pill-amethyst" : "vm-pill-emerald"
-          }`}
-        >
-          {scheme} · N={ringDegreeN} · {noisePercent.toFixed(1)}% Q
-        </span>
+        <div className="vm-hud-right-pills">
+          {!webglFailed && (
+            <span
+              ref={fpsPillRef}
+              className="vm-pill stage-fps-pill"
+              data-testid="stage-fps-pill"
+              data-state="live"
+              aria-live="off"
+            >
+              60 FPS | 16.7 ms
+            </span>
+          )}
+          <span
+            className={`vm-pill ${
+              overflowed ? "vm-pill-crimson" : noisePercent >= 56 ? "vm-pill-amethyst" : "vm-pill-emerald"
+            }`}
+          >
+            {scheme} · N={ringDegreeN} · {noisePercent.toFixed(1)}% Q
+          </span>
+        </div>
       </div>
 
       <div className="vm-stage-hud-bottom">

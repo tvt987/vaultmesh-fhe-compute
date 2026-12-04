@@ -15,6 +15,7 @@
   --cipher-amber: #f59e0b;
   --font-display: "Space Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --ease-studio: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 *,
@@ -32,6 +33,7 @@ body {
   font-family: var(--font-display);
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
+  overscroll-behavior: contain;
   width: 100%;
   max-width: 100vw;
 }
@@ -794,5 +796,172 @@ body {
   }
   .vm-btn {
     width: 100%;
+  }
+}
+
+/* Wave 9 VIP Pro Ultra Smoothness, Live FPS Telemetry Pill & Shortcut Legend */
+.vm-lang-btn,
+.vm-tab,
+.vm-btn,
+.vm-seg-btn,
+.vm-cam-btn,
+.vm-shortcut-btn,
+.vm-shortcut-close {
+  transition:
+    background-color 180ms var(--ease-studio),
+    border-color 180ms var(--ease-studio),
+    color 180ms var(--ease-studio),
+    transform 180ms var(--ease-studio),
+    box-shadow 180ms var(--ease-studio);
+}
+
+.vm-footer {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 120px;
+}
+
+.vm-code-box,
+.vm-table-wrap {
+  overscroll-behavior: contain;
+}
+
+.vm-hud-right-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.stage-fps-pill {
+  color: #67e8f9;
+  border-color: rgba(34, 211, 238, 0.5);
+  background: rgba(11, 15, 25, 0.88);
+  backdrop-filter: blur(8px);
+}
+
+.stage-fps-pill[data-state="paused"] {
+  color: #fcd34d;
+  border-color: rgba(245, 158, 11, 0.55);
+}
+
+.vm-shortcut-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-hairline);
+  background: rgba(11, 15, 25, 0.85);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.vm-shortcut-btn:hover,
+.vm-shortcut-btn-active {
+  border-color: rgba(168, 85, 247, 0.65);
+  color: #e9d5ff;
+  background: rgba(168, 85, 247, 0.16);
+}
+
+.vm-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid rgba(168, 85, 247, 0.45);
+  background: rgba(11, 15, 25, 0.92);
+  color: #67e8f9;
+  font-family: var(--font-mono);
+  font-size: 0.67rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.vm-shortcut-popover {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 60;
+  width: min(320px, calc(100vw - 24px));
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(19, 26, 42, 0.94);
+  border: 1px solid rgba(168, 85, 247, 0.52);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vm-shortcut-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-hairline);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #d8b4fe;
+}
+
+.vm-shortcut-close {
+  appearance: none;
+  cursor: pointer;
+  padding: 2px 7px;
+  border-radius: 4px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-surface-deep);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+}
+
+.vm-shortcut-close:hover {
+  border-color: var(--cipher-cyan);
+  color: var(--text-primary);
+}
+
+.vm-shortcut-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.vm-shortcut-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+}
+
+@media print {
+  .vm-footer {
+    content-visibility: visible;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
