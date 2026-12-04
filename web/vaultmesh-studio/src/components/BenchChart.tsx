@@ -41,6 +41,7 @@ export default function BenchChart({ rows, selectedRingN, t }: BenchChartProps) 
           const y = padT + idx * 54 + 12;
           const barW = Math.max(12, (Math.log10(Math.max(1, row.bootstrapLatencyMs)) / maxLogBoot) * plotW);
           const accent = getSchemeAccent(row.scheme);
+          const labelInside = padL + barW > width - 210;
           return (
             <g key={row.scheme}>
               <text x={padL - 10} y={y + 18} textAnchor="end" fill="#E2E8F0" fontSize="12" fontWeight="700" fontFamily="JetBrains Mono">
@@ -49,10 +50,11 @@ export default function BenchChart({ rows, selectedRingN, t }: BenchChartProps) 
               <rect x={padL} y={y} width={plotW} height={26} rx="6" fill="#131A2A" />
               <rect x={padL} y={y} width={barW} height={26} rx="6" fill={accent} fillOpacity="0.82" />
               <text
-                x={Math.min(width - padR - 4, padL + barW + 8)}
+                x={labelInside ? padL + barW - 10 : padL + barW + 8}
                 y={y + 17}
-                textAnchor={padL + barW > width - 150 ? "end" : "start"}
-                fill="#F8FAFC"
+                textAnchor={labelInside ? "end" : "start"}
+                fill={labelInside ? "#0B0F19" : "#F8FAFC"}
+                fontWeight={labelInside ? "700" : "500"}
                 fontSize="10.5"
                 fontFamily="JetBrains Mono"
               >
