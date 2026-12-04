@@ -1,0 +1,75 @@
+name: CI & Deploy VaultMesh FHE Studio
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  backend-dotnet-test:
+    name: .NET 10 Build & xUnit Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/fhe-engine-dotnet
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Restore solution
+        run: dotnet restore VaultMeshFhe.sln
+      - name: Build & Test Release (WarningsAsErrors)
+        run: dotnet test VaultMeshFhe.sln -c Release --no-restore --verbosity normal
+
+  frontend-test-and-build:
+    name: Vitest Suite & Vite Production Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web/vaultmesh-studio
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: web/vaultmesh-studio/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Run Vitest tests
+        run: npm test
+      - name: Build production studio
+        run: npm run build
+      - name: Configure GitHub Pages
+        if: github.event_name != 'pull_request'
+        uses: actions/configure-pages@v5
+      - name: Upload Pages artifact
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/vaultmesh-studio/dist
+
+  deploy-pages:
+    name: Deploy to GitHub Pages
+    if: github.event_name != 'pull_request'
+    needs: [backend-dotnet-test, frontend-test-and-build]
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy artifact to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

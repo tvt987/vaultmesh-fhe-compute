@@ -1,0 +1,17 @@
+services:
+  fhe-engine-api:
+    build:
+      context: ./services/fhe-engine-dotnet
+      dockerfile: Dockerfile
+    container_name: vaultmesh-fhe-engine-api
+    ports:
+      - "5080:5080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_URLS=http://+:5080
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:5080/health || exit 1"]
+      interval: 20s
+      timeout: 5s
+      retries: 3

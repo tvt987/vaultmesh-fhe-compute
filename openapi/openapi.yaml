@@ -1,0 +1,495 @@
+openapi: 3.1.0
+info:
+  title: VaultMesh FHE Compute API
+  version: 3.0.0
+  description: >-
+    Fully Homomorphic Encryption (CKKS, BFV, TFHE) RLWE noise-budget telemetry,
+    exact toy-ring homomorphic verification, blind encrypted AI polynomial inference,
+    and post-quantum lattice security estimation API.
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: http://localhost:5080
+    description: Local .NET 10 FHE Engine Minimal API
+paths:
+  /health:
+    get:
+      summary: Service health and supported schemes
+      operationId: getHealth
+      responses:
+        "200":
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, service, version, schemes, ringDegrees]
+                properties:
+                  status:
+                    type: string
+                    examples: ["healthy"]
+                  service:
+                    type: string
+                    examples: ["vaultmesh-fhe-engine-dotnet"]
+                  version:
+                    type: string
+                    examples: ["3.0.0"]
+                  schemes:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/FheScheme"
+                  ringDegrees:
+                    type: array
+                    items:
+                      type: integer
+  /api/v1/fhe/scheme-bench:
+    post:
+      summary: Benchmark BFV, CKKS, and TFHE across polynomial ring degrees
+      operationId: runSchemeBench
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SchemeBenchRequest"
+      responses:
+        "200":
+          description: Scheme benchmark matrix computed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SchemeBenchResponse"
+        "400":
+          description: Invalid ring degree or benchmark parameters
+  /api/v1/fhe/noise-budget:
+    post:
+      summary: Simulate RLWE noise budget growth, bootstrapping refresh, and exact toy-ring proof
+      operationId: analyzeNoiseBudget
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NoiseBudgetRequest"
+      responses:
+        "200":
+          description: Noise-budget curve and exact toy RLWE verification proof
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NoiseBudgetResponse"
+        "400":
+          description: Invalid FHE scheme parameters
+  /api/v1/fhe/blind-inference:
+    post:
+      summary: Evaluate encrypted degree-3 logistic polynomial (0.5 + 0.197x - 0.004x^3) over blind ciphertext slots
+      operationId: evaluateBlindInference
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BlindInferenceRequest"
+      responses:
+        "200":
+          description: Blind encrypted inference results and circuit layer trace
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BlindInferenceResponse"
+        "400":
+          description: Invalid inference parameters
+  /api/v1/fhe/security-estimate:
+    post:
+      summary: Estimate classical/quantum Core-SVP lattice security and export SEAL/OpenFHE C++ contexts
+      operationId: estimateSecurity
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SecurityEstimateRequest"
+      responses:
+        "200":
+          description: Post-quantum lattice security estimate and production C++ exports
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SecurityEstimateResponse"
+        "400":
+          description: Invalid modulus or error distribution parameters
+components:
+  schemas:
+    FheScheme:
+      type: string
+      enum: [BFV, CKKS, TFHE]
+    BlindModelDomain:
+      type: string
+      enum: [CreditScoring, MedicalTriage]
+    SchemeBenchRequest:
+      type: object
+      properties:
+        ringDegrees:
+          type: array
+          items:
+            type: integer
+            enum: [4096, 8192, 16384, 32768]
+        targetDepth:
+          type: integer
+          minimum: 1
+          maximum: 24
+          default: 8
+        securityBits:
+          type: integer
+          enum: [128, 192, 256]
+          default: 128
+    SchemeBenchRow:
+      type: object
+      required:
+        - scheme
+        - ringDegreeN
+        - maxLog2Q
+        - batchSlots
+        - ciphertextSizeKb
+        - evalKeySizeMb
+        - addLatencyUs
+        - multLatencyMs
+        - rescaleLatencyMs
+        - bootstrapLatencyMs
+        - throughputOpsPerSec
+        - maxDepthWithoutBootstrap
+      properties:
+        scheme:
+          $ref: "#/components/schemas/FheScheme"
+        ringDegreeN:
+          type: integer
+        maxLog2Q:
+          type: number
+        batchSlots:
+          type: integer
+        ciphertextSizeKb:
+          type: number
+        evalKeySizeMb:
+          type: number
+        addLatencyUs:
+          type: number
+        multLatencyMs:
+          type: number
+        rescaleLatencyMs:
+          type: number
+        bootstrapLatencyMs:
+          type: number
+        throughputOpsPerSec:
+          type: number
+        maxDepthWithoutBootstrap:
+          type: integer
+        supportsApproxFloats:
+          type: boolean
+        supportsExactIntegers:
+          type: boolean
+        supportsUnlimitedDepthGateBootstrap:
+          type: boolean
+        recommendedUseCase:
+          type: string
+    SchemeBenchResponse:
+      type: object
+      required: [securityBits, targetDepth, rows, fastestSchemeForDepth, highestThroughputScheme]
+      properties:
+        securityBits:
+          type: integer
+        targetDepth:
+          type: integer
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/SchemeBenchRow"
+        fastestSchemeForDepth:
+          type: string
+        highestThroughputScheme:
+          type: string
+    NoiseBudgetRequest:
+      type: object
+      properties:
+        scheme:
+          $ref: "#/components/schemas/FheScheme"
+          default: CKKS
+        ringDegreeN:
+          type: integer
+          enum: [4096, 8192, 16384, 32768]
+          default: 16384
+        customLog2Q:
+          type: [number, "null"]
+        targetDepth:
+          type: integer
+          minimum: 1
+          maximum: 24
+          default: 8
+        scaleBits:
+          type: integer
+          minimum: 20
+          maximum: 60
+          default: 40
+        plaintextModulusT:
+          type: integer
+          default: 65537
+        enableBootstrapping:
+          type: boolean
+          default: false
+        bootstrapThresholdBits:
+          type: integer
+          default: 42
+        toyPlainA:
+          type: integer
+          default: 5
+        toyPlainB:
+          type: integer
+          default: 3
+    NoiseStepPoint:
+      type: object
+      required: [step, depth, operation, noiseBits, remainingBudgetBits, noisePercentOfModulus, overflowed, bootstrapped, modulusBits]
+      properties:
+        step:
+          type: integer
+        depth:
+          type: integer
+        operation:
+          type: string
+        noiseBits:
+          type: number
+        remainingBudgetBits:
+          type: number
+        noisePercentOfModulus:
+          type: number
+        overflowed:
+          type: boolean
+        bootstrapped:
+          type: boolean
+        modulusBits:
+          type: number
+    ToyDepthTrace:
+      type: object
+      required: [mulDepth, expectedModT, decryptedModT, exactMatch, maxAbsNoise, noiseBudgetBits, ratioToHalfQ]
+      properties:
+        mulDepth:
+          type: integer
+        expectedModT:
+          type: integer
+        decryptedModT:
+          type: integer
+        exactMatch:
+          type: boolean
+        maxAbsNoise:
+          type: integer
+        noiseBudgetBits:
+          type: number
+        ratioToHalfQ:
+          type: number
+    ToyRlweProof:
+      type: object
+      required: [ringDegreeN, ciphertextModulusQ, plaintextModulusT, additiveExact, multiplicativeExact, overflowAtMultiplicationDepth, depthTrace]
+      properties:
+        ringDegreeN:
+          type: integer
+        ciphertextModulusQ:
+          type: integer
+        plaintextModulusT:
+          type: integer
+        plainA:
+          type: integer
+        plainB:
+          type: integer
+        decryptedSum:
+          type: integer
+        expectedSum:
+          type: integer
+        additiveExact:
+          type: boolean
+        decryptedProduct:
+          type: integer
+        expectedProduct:
+          type: integer
+        multiplicativeExact:
+          type: boolean
+        freshNoiseBits:
+          type: number
+        afterAddNoiseBits:
+          type: number
+        afterMulNoiseBits:
+          type: number
+        overflowAtMultiplicationDepth:
+          type: integer
+        corruptedValueAtOverflow:
+          type: integer
+        overflowNoiseRatioToHalfQ:
+          type: number
+        depthTrace:
+          type: array
+          items:
+            $ref: "#/components/schemas/ToyDepthTrace"
+    NoiseBudgetResponse:
+      type: object
+      required: [scheme, ringDegreeN, effectiveLog2Q, initialNoiseBudgetBits, finalRemainingBudgetBits, maxSafeDepthWithoutBootstrap, bootstrapCount, decryptionSucceeded, healthStatus, curve, toyProof]
+      properties:
+        scheme:
+          $ref: "#/components/schemas/FheScheme"
+        ringDegreeN:
+          type: integer
+        effectiveLog2Q:
+          type: number
+        initialNoiseBudgetBits:
+          type: number
+        finalRemainingBudgetBits:
+          type: number
+        maxSafeDepthWithoutBootstrap:
+          type: integer
+        bootstrapCount:
+          type: integer
+        decryptionSucceeded:
+          type: boolean
+        healthStatus:
+          type: string
+        curve:
+          type: array
+          items:
+            $ref: "#/components/schemas/NoiseStepPoint"
+        toyProof:
+          $ref: "#/components/schemas/ToyRlweProof"
+    BlindInferenceRequest:
+      type: object
+      properties:
+        domain:
+          $ref: "#/components/schemas/BlindModelDomain"
+          default: CreditScoring
+        scheme:
+          $ref: "#/components/schemas/FheScheme"
+          default: CKKS
+        ringDegreeN:
+          type: integer
+          enum: [4096, 8192, 16384, 32768]
+          default: 16384
+        features:
+          type: array
+          items:
+            type: number
+          minItems: 5
+          maxItems: 5
+        ensembleLayers:
+          type: integer
+          minimum: 1
+          maximum: 6
+          default: 1
+        enableBootstrapping:
+          type: boolean
+          default: true
+        scaleBits:
+          type: integer
+          minimum: 20
+          maximum: 60
+          default: 40
+    BlindInferenceResponse:
+      type: object
+      required: [domain, scheme, ringDegreeN, serverSawPlaintext, ciphertextCommitmentSha256, exactSigmoidProbability, encryptedPolyProbability, decisionClass, decryptionValid, totalLatencyMs]
+      properties:
+        domain:
+          $ref: "#/components/schemas/BlindModelDomain"
+        scheme:
+          $ref: "#/components/schemas/FheScheme"
+        ringDegreeN:
+          type: integer
+        serverSawPlaintext:
+          type: boolean
+        ciphertextCommitmentSha256:
+          type: string
+        encryptedPayloadPreview:
+          type: string
+        linearLogitPlaintext:
+          type: number
+        exactSigmoidProbability:
+          type: number
+        encryptedPolyProbability:
+          type: number
+        plaintextPolyProbability:
+          type: number
+        approximationError:
+          type: number
+        noiseInducedError:
+          type: number
+        decisionClass:
+          type: string
+        decryptionValid:
+          type: boolean
+        bootstrapTriggered:
+          type: boolean
+        bootstrapCount:
+          type: integer
+        finalNoiseBudgetBits:
+          type: number
+        totalLatencyMs:
+          type: number
+    SecurityEstimateRequest:
+      type: object
+      properties:
+        scheme:
+          $ref: "#/components/schemas/FheScheme"
+          default: CKKS
+        ringDegreeN:
+          type: integer
+          enum: [4096, 8192, 16384, 32768]
+          default: 16384
+        log2Q:
+          type: number
+          minimum: 32
+          maximum: 1400
+          default: 438
+        errorStdDevSigma:
+          type: number
+          minimum: 0.5
+          maximum: 16.0
+          default: 3.2
+        secretDistribution:
+          type: string
+          enum: [TERNARY, GAUSSIAN, BINARY]
+          default: TERNARY
+        scaleBits:
+          type: integer
+          default: 40
+        plaintextModulusT:
+          type: integer
+          default: 65537
+    SecurityEstimateResponse:
+      type: object
+      required: [scheme, ringDegreeN, log2Q, classicalSecurityBits, quantumSecurityBits, bkzBlockSizeBeta, hermiteRootFactorDelta, securityLevelLabel, isPostQuantumSafe, microsoftSealCpp, openFheCpp]
+      properties:
+        scheme:
+          $ref: "#/components/schemas/FheScheme"
+        ringDegreeN:
+          type: integer
+        log2Q:
+          type: number
+        maxRecommendedLog2Q128:
+          type: number
+        maxRecommendedLog2Q192:
+          type: number
+        maxRecommendedLog2Q256:
+          type: number
+        classicalSecurityBits:
+          type: number
+        quantumSecurityBits:
+          type: number
+        bkzBlockSizeBeta:
+          type: integer
+        hermiteRootFactorDelta:
+          type: number
+        securityLevelLabel:
+          type: string
+        isPostQuantumSafe:
+          type: boolean
+        ciphertextExpansionRatio:
+          type: number
+        relinearizationKeyMb:
+          type: number
+        microsoftSealCpp:
+          type: string
+        openFheCpp:
+          type: string
