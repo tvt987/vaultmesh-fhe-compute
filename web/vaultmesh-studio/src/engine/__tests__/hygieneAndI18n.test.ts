@@ -65,14 +65,16 @@ describe("VaultMesh Studio Security, OWASP CSP, Zero-Emoji & Bilingual Hygiene",
 
   it("mounts Three.js canvas via replaceChildren() and provides SVG fallback", () => {
     const towerSrc = readFileSync(join(SRC_ROOT, "components", "NoiseTower3D.tsx"), "utf8");
-    expect(towerSrc).toContain("replaceChildren(");
+    const runtimeSrc = readFileSync(join(SRC_ROOT, "graphics", "studioStageRuntime.ts"), "utf8");
+    expect(runtimeSrc).toContain("replaceChildren(");
     expect(towerSrc).toContain("webglFailed");
     expect(towerSrc).toContain("<svg");
   });
 
-  it("lazy-loads all 4 workbench tabs via React.lazy and Suspense", () => {
+  it("lazy-loads 3D hero stage and deferred workbench-deep chunk via React.lazy and Suspense", () => {
     const appSrc = readFileSync(join(SRC_ROOT, "App.tsx"), "utf8");
     expect(appSrc).toContain("lazy(");
     expect(appSrc).toContain("<Suspense");
+    expect(appSrc).toContain("DeepWorkbenchSuite");
   });
 });

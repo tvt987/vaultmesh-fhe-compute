@@ -14,14 +14,14 @@ import {
 const SRC_ROOT = join(resolve(process.cwd()), "src");
 
 describe("Wave 9 60/120Hz FHE Tower Lifecycle & VIP Shortcuts (VaultMesh FHE)", () => {
-  it("enforces visibilitychange, IntersectionObserver, reduced-motion, and full scene disposal in NoiseTower3D", () => {
-    const sceneCode = readFileSync(join(SRC_ROOT, "components", "NoiseTower3D.tsx"), "utf8");
-    expect(sceneCode).toContain("visibilitychange");
-    expect(sceneCode).toContain("document.hidden");
-    expect(sceneCode).toContain("IntersectionObserver");
-    expect(sceneCode).toContain("prefers-reduced-motion: reduce");
-    expect(sceneCode).toContain("Math.exp(");
-    expect(sceneCode).toContain("scene.traverse(");
+  it("enforces visibilitychange, IntersectionObserver, reduced-motion, and full scene disposal in 3D Stage Runtime", () => {
+    const runtimeCode = readFileSync(join(SRC_ROOT, "graphics", "studioStageRuntime.ts"), "utf8");
+    expect(runtimeCode).toContain("visibilitychange");
+    expect(runtimeCode).toContain("document.hidden");
+    expect(runtimeCode).toContain("IntersectionObserver");
+    expect(runtimeCode).toContain("prefers-reduced-motion: reduce");
+    expect(runtimeCode).toContain("Math.exp(");
+    expect(runtimeCode).toContain("scene.traverse(");
   });
 
   it("clamps dt to 0.05s and resets cleanly to 0 on resume", () => {
@@ -73,7 +73,8 @@ describe("Wave 9 60/120Hz FHE Tower Lifecycle & VIP Shortcuts (VaultMesh FHE)", 
 
     const css = readFileSync(join(SRC_ROOT, "styles", "app.css"), "utf8");
     expect(css).toContain("prefers-reduced-motion: reduce");
-    expect(css).toContain("content-visibility: auto");
+    expect(css).toContain("overflow-x: clip");
+    expect(css).not.toContain("content-visibility: auto");
     expect(css).toContain("overscroll-behavior: contain");
     expect(css).toContain("cubic-bezier(0.22, 1, 0.36, 1)");
   });

@@ -2,7 +2,8 @@ export type FheScheme = "BFV" | "CKKS" | "TFHE";
 export type BlindModelDomain = "CreditScoring" | "MedicalTriage";
 export type RingDegree = 4096 | 8192 | 16384 | 32768;
 export type Locale = "en" | "vi";
-export type CameraPreset = "TOWER" | "CIRCUIT" | "TOP";
+export type CameraPreset = "HERO" | "NOISE_MACRO" | "ALU_CIRCUIT" | "TOP_RING";
+export type AluGateId = "CORE" | "ADD" | "MULT" | "RELIN" | "BOOTSTRAP";
 
 export interface NoiseStepPoint {
   step: number;

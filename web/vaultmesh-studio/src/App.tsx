@@ -1,35 +1,76 @@
-import { lazy, Suspense, useEffect, useState } from "react";
-import { Globe, ShieldCheck } from "lucide-react";
-import type { Locale } from "./engine/types";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import {
+  Flame,
+  Globe,
+  Layers,
+  Plus,
+  RefreshCw,
+  RotateCcw,
+  ShieldCheck,
+  SlidersHorizontal
+} from "lucide-react";
+import { analyzeNoiseBudget, SUPPORTED_RING_DEGREES } from "./engine/fheEngine";
+import type { AluGateId, CameraPreset, FheScheme, Locale, RingDegree } from "./engine/types";
+import type { ChamberAtmospherePreset } from "./graphics/proceduralPmrem";
+import type { FheReactorPickAction } from "./graphics/fheReactorScene";
 import { TRANSLATIONS } from "./i18n/translations";
 import { resolveStudioShortcut } from "./utils/studioMotion";
+import type { WorkbenchSectionId } from "./workbench/DeepWorkbenchSuite";
 
-const NoiseTowerTab = lazy(() => import("./tabs/NoiseTowerTab"));
-const BlindInferenceTab = lazy(() => import("./tabs/BlindInferenceTab"));
-const SchemeBenchTab = lazy(() => import("./tabs/SchemeBenchTab"));
-const SecurityExportTab = lazy(() => import("./tabs/SecurityExportTab"));
+const NoiseTower3D = lazy(() => import("./components/NoiseTower3D"));
+const DeepWorkbenchSuite = lazy(() => import("./workbench/DeepWorkbenchSuite"));
 
-type WorkbenchTabId = "noise" | "blind" | "bench" | "security";
-const WORKBENCH_TABS: WorkbenchTabId[] = ["noise", "blind", "bench", "security"];
+const WORKBENCH_SECTIONS: readonly WorkbenchSectionId[] = ["noise", "blind", "bench", "security"];
 
 export default function App() {
   const [locale, setLocale] = useState<Locale>("en");
-  const [activeTab, setActiveTab] = useState<WorkbenchTabId>("noise");
+  const [scheme, setScheme] = useState<FheScheme>("CKKS");
+  const [ringDegreeN, setRingDegreeN] = useState<RingDegree>(16384);
+  const [targetDepth, setTargetDepth] = useState<number>(11);
+  const [scaleBits, setScaleBits] = useState<number>(40);
+  const [enableBootstrapping, setEnableBootstrapping] = useState<boolean>(true);
+  const [toyPlainA, setToyPlainA] = useState<number>(5);
+  const [toyPlainB, setToyPlainB] = useState<number>(3);
+  const [extraAdds, setExtraAdds] = useState<number>(0);
+  const [bootstrapPulse, setBootstrapPulse] = useState<number>(0);
+
+  const [cameraPreset, setCameraPreset] = useState<CameraPreset>("HERO");
+  const [atmosphere, setAtmosphere] = useState<ChamberAtmospherePreset>("amethyst-lab");
+  const [cutawayEnabled, setCutawayEnabled] = useState<boolean>(false);
+  const [activeGate, setActiveGate] = useState<AluGateId>("CORE");
+
+  const [activeSection, setActiveSection] = useState<WorkbenchSectionId>("noise");
+  const [workbenchReady, setWorkbenchReady] = useState<boolean>(false);
   const [simPaused, setSimPaused] = useState<boolean>(false);
   const [cameraResetSeq, setCameraResetSeq] = useState<number>(0);
   const [showShortcuts, setShowShortcuts] = useState<boolean>(false);
 
-  // Wave 9 VIP Pro Studio Keyboard Shortcuts (1-4 tabs, Space play/pause, R reset camera, L EN/VI, ? legend)
+  // Rule 5: Defer below-the-fold workbench-deep chunk until after initial hero paint
+  useEffect(() => {
+    let timerId: number | null = null;
+    const rafId = window.requestAnimationFrame(() => {
+      timerId = window.setTimeout(() => {
+        setWorkbenchReady(true);
+      }, 240);
+    });
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      if (timerId !== null) window.clearTimeout(timerId);
+    };
+  }, []);
+
   useEffect(() => {
     const onKeyDown = (ev: KeyboardEvent) => {
-      const action = resolveStudioShortcut(ev, WORKBENCH_TABS.length);
+      const action = resolveStudioShortcut(ev, WORKBENCH_SECTIONS.length);
       if (!action) return;
       if (action.type === "tab") {
-        setActiveTab(WORKBENCH_TABS[action.index]);
+        setWorkbenchReady(true);
+        setActiveSection(WORKBENCH_SECTIONS[action.index]);
       } else if (action.type === "togglePlay") {
         ev.preventDefault();
         setSimPaused((prev) => !prev);
       } else if (action.type === "resetCamera") {
+        setCameraPreset("HERO");
         setCameraResetSeq((n) => n + 1);
       } else if (action.type === "toggleLocale") {
         setLocale((prev) => (prev === "en" ? "vi" : "en"));
@@ -46,32 +87,140 @@ export default function App() {
 
   const t = TRANSLATIONS[locale];
 
-  const tabs: { id: WorkbenchTabId; label: string }[] = [
-    { id: "noise", label: t.tab01 },
-    { id: "blind", label: t.tab02 },
-    { id: "bench", label: t.tab03 },
-    { id: "security", label: t.tab04 }
-  ];
+  const noiseResult = useMemo(
+    () =>
+      analyzeNoiseBudget({
+        scheme,
+        ringDegreeN,
+        targetDepth,
+        scaleBits,
+        plaintextModulusT: 65537,
+        enableBootstrapping,
+        bootstrapThresholdBits: 44,
+        toyPlainA,
+        toyPlainB
+      }),
+    [scheme, ringDegreeN, targetDepth, scaleBits, enableBootstrapping, toyPlainA, toyPlainB]
+  );
+
+  const lastPoint = noiseResult.curve[noiseResult.curve.length - 1];
+  const liveNoisePercent = Math.min(100, (lastPoint?.noisePercentOfModulus ?? 20) + extraAdds * 1.4);
+  const liveRemainingBits = Math.max(0, noiseResult.finalRemainingBudgetBits - extraAdds * 1.0);
+  const isOverflowed = !noiseResult.decryptionSucceeded || liveRemainingBits <= 0;
+
+  const statusText = isOverflowed
+    ? t.statusOverflow
+    : noiseResult.healthStatus === "BOOTSTRAPPED_HEALTHY"
+      ? t.statusBootstrapped
+      : noiseResult.healthStatus === "CRITICAL_NEAR_Q_HALF"
+        ? t.statusCritical
+        : t.statusVerifiedSafe;
+
+  const statusClass = isOverflowed
+    ? "text-crimson"
+    : noiseResult.healthStatus === "CRITICAL_NEAR_Q_HALF"
+      ? "text-amber"
+      : "text-emerald";
+
+  const handleTriggerBootstrap = () => {
+    setEnableBootstrapping(true);
+    setExtraAdds(0);
+    setActiveGate("BOOTSTRAP");
+    setBootstrapPulse((p) => p + 1);
+  };
+
+  const handleStepMult = () => {
+    setActiveGate("MULT");
+    setTargetDepth((d) => Math.min(24, d + 1));
+  };
+
+  const handleStepAdd = () => {
+    setActiveGate("ADD");
+    setExtraAdds((a) => Math.min(12, a + 1));
+  };
+
+  const handleOverflowStress = () => {
+    setScheme("CKKS");
+    setRingDegreeN(8192);
+    setTargetDepth(12);
+    setEnableBootstrapping(false);
+    setExtraAdds(0);
+    setActiveGate("MULT");
+    setCutawayEnabled(false);
+    setCameraPreset("HERO");
+    setCameraResetSeq((n) => n + 1);
+    setAtmosphere("copper-forge");
+    setWorkbenchReady(true);
+    setActiveSection("blind");
+  };
+
+  const handleReset = () => {
+    setScheme("CKKS");
+    setRingDegreeN(16384);
+    setTargetDepth(11);
+    setScaleBits(40);
+    setEnableBootstrapping(true);
+    setExtraAdds(0);
+    setToyPlainA(5);
+    setToyPlainB(3);
+    setAtmosphere("amethyst-lab");
+    setCutawayEnabled(false);
+    setActiveGate("CORE");
+    setCameraPreset("HERO");
+    setCameraResetSeq((n) => n + 1);
+  };
+
+  const handleScenePick = (pick: FheReactorPickAction) => {
+    setActiveGate(pick.gateId);
+    if (pick.action === "bootstrap") {
+      handleTriggerBootstrap();
+    } else if (pick.action === "stepMult") {
+      handleStepMult();
+    } else if (pick.action === "stepAdd") {
+      handleStepAdd();
+    } else if (pick.action === "toggleCutaway") {
+      setCutawayEnabled((c) => !c);
+    }
+  };
+
+  const handleJumpWorkbench = () => {
+    setWorkbenchReady(true);
+    setActiveSection((prev) => (prev === "noise" ? "blind" : "noise"));
+    window.setTimeout(() => {
+      const el = document.getElementById("deep-workbench");
+      if (el) {
+        el.scrollIntoView({ behavior: "instant", block: "start" });
+      }
+    }, 60);
+  };
 
   return (
     <div className="vm-shell">
       <header className="vm-header">
         <div className="vm-brand">
           <div className="vm-brand-mark" aria-hidden="true">
-            <ShieldCheck size={22} />
+            <ShieldCheck size={18} />
           </div>
           <div className="vm-brand-text">
             <div className="vm-brand-row">
               <h1 className="vm-brand-title">{t.brandTitle}</h1>
-              <span className="vm-pill vm-pill-amethyst">{t.badgeVersion}</span>
+              <span className="vm-brand-sep" aria-hidden="true">/</span>
+              <span className="vm-brand-subtitle">{t.brandSubtitle}</span>
             </div>
-            <p className="vm-brand-subtitle">{t.brandSubtitle}</p>
           </div>
         </div>
 
         <div className="vm-header-actions">
-          <span className="vm-pill vm-pill-emerald">{t.badgeZeroPlaintext}</span>
-          <span className="vm-pill vm-pill-cyan">{t.badgePostQuantum}</span>
+          <span className="vm-pill vm-pill-emerald">{t.badgeTwin}</span>
+          <span className="vm-pill vm-pill-copper">{t.badgePostQuantum}</span>
+          <button
+            type="button"
+            className="vm-header-btn"
+            onClick={handleJumpWorkbench}
+            data-testid="btn-jump-workbench"
+          >
+            <SlidersHorizontal size={12} /> {t.jumpWorkbench}
+          </button>
           <button
             type="button"
             className={`vm-shortcut-btn ${showShortcuts ? "vm-shortcut-btn-active" : ""}`}
@@ -88,42 +237,237 @@ export default function App() {
             onClick={() => setLocale((prev) => (prev === "en" ? "vi" : "en"))}
             data-testid="lang-toggle"
           >
-            <Globe size={14} /> {t.langToggleLabel}
+            <Globe size={13} /> {t.langToggleLabel}
           </button>
         </div>
       </header>
 
-      <nav className="vm-tabs" role="tablist" aria-label="VaultMesh FHE Workbench">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            aria-selected={activeTab === tab.id}
-            data-tab-id={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className={`vm-tab ${activeTab === tab.id ? "vm-tab-active" : ""}`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </nav>
+      <main className="vm-main">
+        <section className="vm-hero-grid" aria-label="3D Cryo-Modulus Reactor Chamber">
+          <div className="vm-hero-viewport-col">
+            <Suspense fallback={<div className="vm-stage-skeleton">{t.loadingModule}</div>}>
+              <NoiseTower3D
+                scheme={scheme}
+                ringDegreeN={ringDegreeN}
+                targetDepth={targetDepth}
+                noisePercent={liveNoisePercent}
+                remainingBudgetBits={liveRemainingBits}
+                effectiveLog2Q={noiseResult.effectiveLog2Q}
+                bootstrapCount={noiseResult.bootstrapCount}
+                overflowed={isOverflowed}
+                bootstrapPulse={bootstrapPulse}
+                cameraPreset={cameraPreset}
+                onCameraChange={setCameraPreset}
+                atmosphere={atmosphere}
+                onAtmosphereChange={setAtmosphere}
+                cutawayEnabled={cutawayEnabled}
+                onToggleCutaway={() => {
+                  setCutawayEnabled((prev) => {
+                    const next = !prev;
+                    if (next) setCameraPreset("NOISE_MACRO");
+                    else if (cameraPreset === "NOISE_MACRO") setCameraPreset("HERO");
+                    return next;
+                  });
+                }}
+                activeGate={activeGate}
+                onScenePick={handleScenePick}
+                paused={simPaused}
+                onTogglePause={() => setSimPaused((v) => !v)}
+                resetSignal={cameraResetSeq}
+                onResetCamera={() => setCameraResetSeq((n) => n + 1)}
+                t={t}
+              />
+            </Suspense>
+          </div>
 
-      <main style={{ minWidth: 0 }}>
-        <Suspense fallback={<div className="vm-skeleton">{t.loadingModule}</div>}>
-          {activeTab === "noise" && (
-            <NoiseTowerTab
+          <aside className="vm-inspector-rail" aria-label={t.inspectorTitle}>
+            <div className="vm-inspector-head">
+              <h2 className="vm-inspector-title">{t.inspectorTitle}</h2>
+              <span className={`vm-pill ${isOverflowed ? "vm-pill-crimson" : "vm-pill-amethyst"}`}>
+                {scheme} · {ringDegreeN / 1024}K
+              </span>
+            </div>
+
+            <div className="vm-rail-kpi-grid">
+              <div className="vm-rail-kpi">
+                <span className="vm-rail-kpi-label">{t.kpiNoiseBudget}</span>
+                <span className={`vm-rail-kpi-val ${statusClass}`}>{liveRemainingBits.toFixed(1)}b</span>
+              </div>
+              <div className="vm-rail-kpi">
+                <span className="vm-rail-kpi-label">{t.kpiMaxSafeDepth}</span>
+                <span className="vm-rail-kpi-val text-cyan">L = {noiseResult.maxSafeDepthWithoutBootstrap}</span>
+              </div>
+              <div className="vm-rail-kpi">
+                <span className="vm-rail-kpi-label">{t.kpiBootstraps}</span>
+                <span className="vm-rail-kpi-val text-copper">{noiseResult.bootstrapCount}x</span>
+              </div>
+              <div className="vm-rail-kpi">
+                <span className="vm-rail-kpi-label">{t.kpiDecryptionStatus}</span>
+                <span className={`vm-rail-kpi-status ${statusClass}`}>{statusText}</span>
+              </div>
+            </div>
+
+            <div className="vm-control-group">
+              <div className="vm-control-row">
+                <span>{t.schemeLabel}</span>
+                <span className="vm-control-val">{scheme}</span>
+              </div>
+              <div className="vm-seg-group">
+                {(["CKKS", "BFV", "TFHE"] as const).map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => setScheme(s)}
+                    className={`vm-seg-btn ${scheme === s ? "vm-seg-btn-active" : ""}`}
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="vm-control-group">
+              <div className="vm-control-row">
+                <span>{t.ringDegreeLabel}</span>
+                <span className="vm-control-val">N = {ringDegreeN}</span>
+              </div>
+              <div className="vm-seg-group">
+                {SUPPORTED_RING_DEGREES.map((deg) => (
+                  <button
+                    key={deg}
+                    type="button"
+                    onClick={() => setRingDegreeN(deg)}
+                    className={`vm-seg-btn ${ringDegreeN === deg ? "vm-seg-btn-active" : ""}`}
+                  >
+                    {deg / 1024}K
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="vm-control-group">
+              <div className="vm-control-row">
+                <span>{t.targetDepthLabel}</span>
+                <span className="vm-control-val">L = {targetDepth}</span>
+              </div>
+              <input
+                type="range"
+                min={1}
+                max={24}
+                step={1}
+                value={targetDepth}
+                onChange={(e) => setTargetDepth(Number(e.target.value))}
+                className="vm-range"
+                aria-label={t.targetDepthLabel}
+              />
+            </div>
+
+            <div className="vm-control-group">
+              <div className="vm-control-row">
+                <span>{t.scaleBitsLabel}</span>
+                <span className="vm-control-val">{scaleBits} bits</span>
+              </div>
+              <input
+                type="range"
+                min={24}
+                max={54}
+                step={2}
+                value={scaleBits}
+                onChange={(e) => setScaleBits(Number(e.target.value))}
+                className="vm-range"
+                aria-label={t.scaleBitsLabel}
+              />
+            </div>
+
+            <div className="vm-toggle-row">
+              <span>{t.autoBootstrapLabel}</span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={enableBootstrapping}
+                aria-label={t.autoBootstrapLabel}
+                onClick={() => {
+                  const next = !enableBootstrapping;
+                  setEnableBootstrapping(next);
+                  if (next) setBootstrapPulse((p) => p + 1);
+                }}
+                className={`vm-switch ${enableBootstrapping ? "vm-switch-on" : ""}`}
+              >
+                <span className="vm-switch-knob" />
+              </button>
+            </div>
+
+            <div className="vm-control-group">
+              <div className="vm-control-row">
+                <span>{t.aluGateLabel}</span>
+                <span className="vm-control-val">{activeGate}</span>
+              </div>
+              <div className="vm-seg-group">
+                {(["ADD", "MULT", "RELIN", "BOOTSTRAP"] as const).map((g) => (
+                  <button
+                    key={g}
+                    type="button"
+                    onClick={() => {
+                      setActiveGate(g);
+                      if (g === "BOOTSTRAP") handleTriggerBootstrap();
+                      else if (g === "RELIN") setCutawayEnabled(true);
+                    }}
+                    className={`vm-seg-btn ${activeGate === g ? "vm-seg-btn-copper" : ""}`}
+                  >
+                    {g === "BOOTSTRAP" ? "BOOT" : g}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="vm-rail-actions">
+              <button
+                type="button"
+                className="vm-btn vm-btn-bootstrap"
+                onClick={handleTriggerBootstrap}
+                data-testid="btn-trigger-bootstrap"
+              >
+                <RefreshCw size={13} /> {t.btnTriggerBootstrap}
+              </button>
+              <button type="button" className="vm-btn vm-btn-amethyst" onClick={handleStepMult}>
+                <Layers size={13} /> {t.btnStepMult}
+              </button>
+              <button type="button" className="vm-btn" onClick={handleStepAdd}>
+                <Plus size={13} /> {t.btnStepAdd}
+              </button>
+              <button
+                type="button"
+                className="vm-btn vm-btn-crimson"
+                onClick={handleOverflowStress}
+                data-testid="btn-overflow-stress"
+              >
+                <Flame size={13} /> {t.btnOverflowStress}
+              </button>
+            </div>
+
+            <button type="button" className="vm-btn vm-btn-reset-full" onClick={handleReset}>
+              <RotateCcw size={12} /> {t.btnResetTower}
+            </button>
+          </aside>
+        </section>
+
+        {workbenchReady ? (
+          <Suspense fallback={<div className="vm-skeleton">{t.loadingModule}</div>}>
+            <DeepWorkbenchSuite
               t={t}
-              paused={simPaused}
-              onTogglePause={() => setSimPaused((v) => !v)}
-              cameraResetSeq={cameraResetSeq}
-              onResetCamera={() => setCameraResetSeq((n) => n + 1)}
+              activeSection={activeSection}
+              onSectionChange={setActiveSection}
+              noiseResult={noiseResult}
+              isOverflowed={isOverflowed}
+              toyPlainA={toyPlainA}
+              toyPlainB={toyPlainB}
+              onChangeToyA={setToyPlainA}
+              onChangeToyB={setToyPlainB}
             />
-          )}
-          {activeTab === "blind" && <BlindInferenceTab t={t} />}
-          {activeTab === "bench" && <SchemeBenchTab t={t} />}
-          {activeTab === "security" && <SecurityExportTab t={t} />}
-        </Suspense>
+          </Suspense>
+        ) : (
+          <div id="deep-workbench" className="vm-workbench-placeholder" aria-hidden="true" />
+        )}
       </main>
 
       <footer className="vm-footer">
@@ -133,7 +477,7 @@ export default function App() {
 
       {showShortcuts && (
         <aside
-          className="vm-shortcut-popover"
+          className="vm-shortcut-popover vm-scroll-contain"
           role="dialog"
           aria-label={t.shortcutsTitle}
           data-testid="shortcut-legend"

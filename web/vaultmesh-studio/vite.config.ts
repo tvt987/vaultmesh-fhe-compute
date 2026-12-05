@@ -2,17 +2,39 @@ import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 
 export default defineConfig({
-  base: "/vaultmesh-fhe-compute/",
+  base: "./",
   plugins: [react()],
   build: {
     target: "es2022",
     sourcemap: false,
     rollupOptions: {
       output: {
-        manualChunks: {
-          "react-vendor": ["react", "react-dom"],
-          "three-vendor": ["three"],
-          "icons-vendor": ["lucide-react"]
+        manualChunks(id) {
+          const n = id.split("\\").join("/");
+          if (n.includes("/node_modules/three/")) {
+            return "three-vendor";
+          }
+          if (
+            n.includes("/node_modules/react/") ||
+            n.includes("/node_modules/react-dom/") ||
+            n.includes("/node_modules/scheduler/")
+          ) {
+            return "react-vendor";
+          }
+          if (n.includes("/src/graphics/") || n.includes("/src/components/NoiseTower3D")) {
+            return "graphics-aaa";
+          }
+          if (
+            n.includes("/src/workbench/") ||
+            n.includes("/src/tabs/") ||
+            n.includes("/src/components/NoiseGrowthChart") ||
+            n.includes("/src/components/SigmoidChart") ||
+            n.includes("/src/components/BenchChart") ||
+            n.includes("/src/components/SecurityFrontierChart")
+          ) {
+            return "workbench-deep";
+          }
+          return undefined;
         }
       }
     }

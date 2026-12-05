@@ -1,0 +1,1835 @@
+{
+  "schemaVersion": "1.0.0",
+  "project": "vaultmesh-fhe-compute",
+  "standard": "HomomorphicEncryption.org Security Standard (128/192/256-bit) + Exact Z_q[X]/(X^16+1) BFV Toy-Ring",
+  "toyRingConstants": {
+    "ringDegreeN": 16,
+    "plaintextModulusT": 17,
+    "delta": 262144,
+    "ciphertextModulusQ": 4456448
+  },
+  "securityFrontierTable": [
+    {
+      "ringDegreeN": 4096,
+      "securityBits": 128,
+      "expectedMaxLog2Q": 109
+    },
+    {
+      "ringDegreeN": 8192,
+      "securityBits": 128,
+      "expectedMaxLog2Q": 218
+    },
+    {
+      "ringDegreeN": 16384,
+      "securityBits": 128,
+      "expectedMaxLog2Q": 438
+    },
+    {
+      "ringDegreeN": 32768,
+      "securityBits": 128,
+      "expectedMaxLog2Q": 881
+    },
+    {
+      "ringDegreeN": 4096,
+      "securityBits": 192,
+      "expectedMaxLog2Q": 75
+    },
+    {
+      "ringDegreeN": 8192,
+      "securityBits": 192,
+      "expectedMaxLog2Q": 152
+    },
+    {
+      "ringDegreeN": 16384,
+      "securityBits": 192,
+      "expectedMaxLog2Q": 305
+    },
+    {
+      "ringDegreeN": 32768,
+      "securityBits": 192,
+      "expectedMaxLog2Q": 611
+    },
+    {
+      "ringDegreeN": 4096,
+      "securityBits": 256,
+      "expectedMaxLog2Q": 58
+    },
+    {
+      "ringDegreeN": 8192,
+      "securityBits": 256,
+      "expectedMaxLog2Q": 118
+    },
+    {
+      "ringDegreeN": 16384,
+      "securityBits": 256,
+      "expectedMaxLog2Q": 237
+    },
+    {
+      "ringDegreeN": 32768,
+      "securityBits": 256,
+      "expectedMaxLog2Q": 476
+    }
+  ],
+  "toyRlweProofs": [
+    {
+      "id": "toy_a5_b3",
+      "input": {
+        "plainA": 5,
+        "plainB": 3
+      },
+      "expected": {
+        "ringDegreeN": 16,
+        "ciphertextModulusQ": 4456448,
+        "plaintextModulusT": 17,
+        "plainA": 5,
+        "plainB": 3,
+        "decryptedSum": 8,
+        "expectedSum": 8,
+        "additiveExact": true,
+        "decryptedProduct": 15,
+        "expectedProduct": 15,
+        "multiplicativeExact": true,
+        "freshNoiseBits": 1.58,
+        "afterAddNoiseBits": 2.81,
+        "afterMulNoiseBits": 7.73,
+        "overflowAtMultiplicationDepth": 3,
+        "corruptedValueAtOverflow": 14,
+        "overflowNoiseRatioToHalfQ": 7.3618,
+        "depthTrace": [
+          {
+            "mulDepth": 0,
+            "expectedModT": 5,
+            "decryptedModT": 5,
+            "exactMatch": true,
+            "maxAbsNoise": 3,
+            "noiseBudgetBits": 15.42,
+            "ratioToHalfQ": 0
+          },
+          {
+            "mulDepth": 1,
+            "expectedModT": 15,
+            "decryptedModT": 15,
+            "exactMatch": true,
+            "maxAbsNoise": 213,
+            "noiseBudgetBits": 9.27,
+            "ratioToHalfQ": 0.0016
+          },
+          {
+            "mulDepth": 2,
+            "expectedModT": 11,
+            "decryptedModT": 11,
+            "exactMatch": true,
+            "maxAbsNoise": 14660,
+            "noiseBudgetBits": 3.16,
+            "ratioToHalfQ": 0.1118
+          },
+          {
+            "mulDepth": 3,
+            "expectedModT": 16,
+            "decryptedModT": 14,
+            "exactMatch": false,
+            "maxAbsNoise": 964922,
+            "noiseBudgetBits": 0,
+            "ratioToHalfQ": 7.3618
+          },
+          {
+            "mulDepth": 4,
+            "expectedModT": 14,
+            "decryptedModT": 6,
+            "exactMatch": false,
+            "maxAbsNoise": 2185965,
+            "noiseBudgetBits": 0,
+            "ratioToHalfQ": 16.6776
+          },
+          {
+            "mulDepth": 5,
+            "expectedModT": 8,
+            "decryptedModT": 7,
+            "exactMatch": false,
+            "maxAbsNoise": 2197333,
+            "noiseBudgetBits": 0,
+            "ratioToHalfQ": 16.7643
+          }
+        ]
+      }
+    },
+    {
+      "id": "toy_a7_b4",
+      "input": {
+        "plainA": 7,
+        "plainB": 4
+      },
+      "expected": {
+        "ringDegreeN": 16,
+        "ciphertextModulusQ": 4456448,
+        "plaintextModulusT": 17,
+        "plainA": 7,
+        "plainB": 4,
+        "decryptedSum": 11,
+        "expectedSum": 11,
+        "additiveExact": true,
+        "decryptedProduct": 11,
+        "expectedProduct": 11,
+        "multiplicativeExact": true,
+        "freshNoiseBits": 1.58,
+        "afterAddNoiseBits": 2.81,
+        "afterMulNoiseBits": 7.75,
+        "overflowAtMultiplicationDepth": 3,
+        "corruptedValueAtOverflow": 4,
+        "overflowNoiseRatioToHalfQ": 7.4586,
+        "depthTrace": [
+          {
+            "mulDepth": 0,
+            "expectedModT": 7,
+            "decryptedModT": 7,
+            "exactMatch": true,
+            "maxAbsNoise": 3,
+            "noiseBudgetBits": 15.42,
+            "ratioToHalfQ": 0
+          },
+          {
+            "mulDepth": 1,
+            "expectedModT": 11,
+            "decryptedModT": 11,
+            "exactMatch": true,
+            "maxAbsNoise": 215,
+            "noiseBudgetBits": 9.25,
+            "ratioToHalfQ": 0.0016
+          },
+          {
+            "mulDepth": 2,
+            "expectedModT": 10,
+            "decryptedModT": 10,
+            "exactMatch": true,
+            "maxAbsNoise": 14892,
+            "noiseBudgetBits": 3.14,
+            "ratioToHalfQ": 0.1136
+          },
+          {
+            "mulDepth": 3,
+            "expectedModT": 6,
+            "decryptedModT": 4,
+            "exactMatch": false,
+            "maxAbsNoise": 977618,
+            "noiseBudgetBits": 0,
+            "ratioToHalfQ": 7.4586
+          },
+          {
+            "mulDepth": 4,
+            "expectedModT": 7,
+            "decryptedModT": 9,
+            "exactMatch": false,
+            "maxAbsNoise": 2090948,
+            "noiseBudgetBits": 0,
+            "ratioToHalfQ": 15.9527
+          },
+          {
+            "mulDepth": 5,
+            "expectedModT": 11,
+            "decryptedModT": 2,
+            "exactMatch": false,
+            "maxAbsNoise": 2200283,
+            "noiseBudgetBits": 0,
+            "ratioToHalfQ": 16.7868
+          }
+        ]
+      }
+    },
+    {
+      "id": "toy_a11_b13",
+      "input": {
+        "plainA": 11,
+        "plainB": 13
+      },
+      "expected": {
+        "ringDegreeN": 16,
+        "ciphertextModulusQ": 4456448,
+        "plaintextModulusT": 17,
+        "plainA": 11,
+        "plainB": 13,
+        "decryptedSum": 7,
+        "expectedSum": 7,
+        "additiveExact": true,
+        "decryptedProduct": 7,
+        "expectedProduct": 7,
+        "multiplicativeExact": true,
+        "freshNoiseBits": 1.58,
+        "afterAddNoiseBits": 2.81,
+        "afterMulNoiseBits": 7.77,
+        "overflowAtMultiplicationDepth": 3,
+        "corruptedValueAtOverflow": 9,
+        "overflowNoiseRatioToHalfQ": 6.9705,
+        "depthTrace": [
+          {
+            "mulDepth": 0,
+            "expectedModT": 11,
+            "decryptedModT": 11,
+            "exactMatch": true,
+            "maxAbsNoise": 3,
+            "noiseBudgetBits": 15.42,
+            "ratioToHalfQ": 0
+          },
+          {
+            "mulDepth": 1,
+            "expectedModT": 7,
+            "decryptedModT": 7,
+            "exactMatch": true,
+            "maxAbsNoise": 219,
+            "noiseBudgetBits": 9.23,
+            "ratioToHalfQ": 0.0017
+          },
+          {
+            "mulDepth": 2,
+            "expectedModT": 6,
+            "decryptedModT": 6,
+            "exactMatch": true,
+            "maxAbsNoise": 15201,
+            "noiseBudgetBits": 3.11,
+            "ratioToHalfQ": 0.116
+          },
+          {
+            "mulDepth": 3,
+            "expectedModT": 10,
+            "decryptedModT": 9,
+            "exactMatch": false,
+            "maxAbsNoise": 913636,
+            "noiseBudgetBits": 0,
+            "ratioToHalfQ": 6.9705
+          },
+          {
+            "mulDepth": 4,
+            "expectedModT": 11,
+            "decryptedModT": 0,
+            "exactMatch": false,
+            "maxAbsNoise": 2200826,
+            "noiseBudgetBits": 0,
+            "ratioToHalfQ": 16.791
+          },
+          {
+            "mulDepth": 5,
+            "expectedModT": 7,
+            "decryptedModT": 15,
+            "exactMatch": false,
+            "maxAbsNoise": 2176301,
+            "noiseBudgetBits": 0,
+            "ratioToHalfQ": 16.6039
+          }
+        ]
+      }
+    },
+    {
+      "id": "toy_a14_b15",
+      "input": {
+        "plainA": 14,
+        "plainB": 15
+      },
+      "expected": {
+        "ringDegreeN": 16,
+        "ciphertextModulusQ": 4456448,
+        "plaintextModulusT": 17,
+        "plainA": 14,
+        "plainB": 15,
+        "decryptedSum": 12,
+        "expectedSum": 12,
+        "additiveExact": true,
+        "decryptedProduct": 6,
+        "expectedProduct": 6,
+        "multiplicativeExact": true,
+        "freshNoiseBits": 1.58,
+        "afterAddNoiseBits": 2.81,
+        "afterMulNoiseBits": 7.79,
+        "overflowAtMultiplicationDepth": 3,
+        "corruptedValueAtOverflow": 5,
+        "overflowNoiseRatioToHalfQ": 7.0003,
+        "depthTrace": [
+          {
+            "mulDepth": 0,
+            "expectedModT": 14,
+            "decryptedModT": 14,
+            "exactMatch": true,
+            "maxAbsNoise": 3,
+            "noiseBudgetBits": 15.42,
+            "ratioToHalfQ": 0
+          },
+          {
+            "mulDepth": 1,
+            "expectedModT": 6,
+            "decryptedModT": 6,
+            "exactMatch": true,
+            "maxAbsNoise": 222,
+            "noiseBudgetBits": 9.21,
+            "ratioToHalfQ": 0.0017
+          },
+          {
+            "mulDepth": 2,
+            "expectedModT": 5,
+            "decryptedModT": 5,
+            "exactMatch": true,
+            "maxAbsNoise": 15244,
+            "noiseBudgetBits": 3.1,
+            "ratioToHalfQ": 0.1163
+          },
+          {
+            "mulDepth": 3,
+            "expectedModT": 7,
+            "decryptedModT": 5,
+            "exactMatch": false,
+            "maxAbsNoise": 917545,
+            "noiseBudgetBits": 0,
+            "ratioToHalfQ": 7.0003
+          },
+          {
+            "mulDepth": 4,
+            "expectedModT": 3,
+            "decryptedModT": 0,
+            "exactMatch": false,
+            "maxAbsNoise": 2091968,
+            "noiseBudgetBits": 0,
+            "ratioToHalfQ": 15.9604
+          },
+          {
+            "mulDepth": 5,
+            "expectedModT": 11,
+            "decryptedModT": 5,
+            "exactMatch": false,
+            "maxAbsNoise": 1756066,
+            "noiseBudgetBits": 0,
+            "ratioToHalfQ": 13.3977
+          }
+        ]
+      }
+    },
+    {
+      "id": "toy_a0_b7",
+      "input": {
+        "plainA": 0,
+        "plainB": 7
+      },
+      "expected": {
+        "ringDegreeN": 16,
+        "ciphertextModulusQ": 4456448,
+        "plaintextModulusT": 17,
+        "plainA": 0,
+        "plainB": 7,
+        "decryptedSum": 7,
+        "expectedSum": 7,
+        "additiveExact": true,
+        "decryptedProduct": 0,
+        "expectedProduct": 0,
+        "multiplicativeExact": true,
+        "freshNoiseBits": 1.58,
+        "afterAddNoiseBits": 2.81,
+        "afterMulNoiseBits": 7.7,
+        "overflowAtMultiplicationDepth": 3,
+        "corruptedValueAtOverflow": 15,
+        "overflowNoiseRatioToHalfQ": 7.6647,
+        "depthTrace": [
+          {
+            "mulDepth": 0,
+            "expectedModT": 0,
+            "decryptedModT": 0,
+            "exactMatch": true,
+            "maxAbsNoise": 3,
+            "noiseBudgetBits": 15.42,
+            "ratioToHalfQ": 0
+          },
+          {
+            "mulDepth": 1,
+            "expectedModT": 0,
+            "decryptedModT": 0,
+            "exactMatch": true,
+            "maxAbsNoise": 208,
+            "noiseBudgetBits": 9.3,
+            "ratioToHalfQ": 0.0016
+          },
+          {
+            "mulDepth": 2,
+            "expectedModT": 0,
+            "decryptedModT": 0,
+            "exactMatch": true,
+            "maxAbsNoise": 14405,
+            "noiseBudgetBits": 3.19,
+            "ratioToHalfQ": 0.1099
+          },
+          {
+            "mulDepth": 3,
+            "expectedModT": 0,
+            "decryptedModT": 15,
+            "exactMatch": false,
+            "maxAbsNoise": 1004632,
+            "noiseBudgetBits": 0,
+            "ratioToHalfQ": 7.6647
+          },
+          {
+            "mulDepth": 4,
+            "expectedModT": 0,
+            "decryptedModT": 7,
+            "exactMatch": false,
+            "maxAbsNoise": 2022909,
+            "noiseBudgetBits": 0,
+            "ratioToHalfQ": 15.4336
+          },
+          {
+            "mulDepth": 5,
+            "expectedModT": 0,
+            "decryptedModT": 5,
+            "exactMatch": false,
+            "maxAbsNoise": 2218050,
+            "noiseBudgetBits": 0,
+            "ratioToHalfQ": 16.9224
+          }
+        ]
+      }
+    },
+    {
+      "id": "toy_a9_b6",
+      "input": {
+        "plainA": 9,
+        "plainB": 6
+      },
+      "expected": {
+        "ringDegreeN": 16,
+        "ciphertextModulusQ": 4456448,
+        "plaintextModulusT": 17,
+        "plainA": 9,
+        "plainB": 6,
+        "decryptedSum": 15,
+        "expectedSum": 15,
+        "additiveExact": true,
+        "decryptedProduct": 3,
+        "expectedProduct": 3,
+        "multiplicativeExact": true,
+        "freshNoiseBits": 1.58,
+        "afterAddNoiseBits": 2.81,
+        "afterMulNoiseBits": 7.76,
+        "overflowAtMultiplicationDepth": 3,
+        "corruptedValueAtOverflow": 4,
+        "overflowNoiseRatioToHalfQ": 7.8069,
+        "depthTrace": [
+          {
+            "mulDepth": 0,
+            "expectedModT": 9,
+            "decryptedModT": 9,
+            "exactMatch": true,
+            "maxAbsNoise": 3,
+            "noiseBudgetBits": 15.42,
+            "ratioToHalfQ": 0
+          },
+          {
+            "mulDepth": 1,
+            "expectedModT": 3,
+            "decryptedModT": 3,
+            "exactMatch": true,
+            "maxAbsNoise": 217,
+            "noiseBudgetBits": 9.24,
+            "ratioToHalfQ": 0.0017
+          },
+          {
+            "mulDepth": 2,
+            "expectedModT": 1,
+            "decryptedModT": 1,
+            "exactMatch": true,
+            "maxAbsNoise": 14814,
+            "noiseBudgetBits": 3.15,
+            "ratioToHalfQ": 0.113
+          },
+          {
+            "mulDepth": 3,
+            "expectedModT": 6,
+            "decryptedModT": 4,
+            "exactMatch": false,
+            "maxAbsNoise": 1023268,
+            "noiseBudgetBits": 0,
+            "ratioToHalfQ": 7.8069
+          },
+          {
+            "mulDepth": 4,
+            "expectedModT": 2,
+            "decryptedModT": 8,
+            "exactMatch": false,
+            "maxAbsNoise": 2210705,
+            "noiseBudgetBits": 0,
+            "ratioToHalfQ": 16.8663
+          },
+          {
+            "mulDepth": 5,
+            "expectedModT": 12,
+            "decryptedModT": 16,
+            "exactMatch": false,
+            "maxAbsNoise": 1870387,
+            "noiseBudgetBits": 0,
+            "ratioToHalfQ": 14.2699
+          }
+        ]
+      }
+    }
+  ],
+  "noiseBudgetScenarios": [
+    {
+      "id": "ckks_n8192_l10_no_boot_overflow",
+      "input": {
+        "scheme": "CKKS",
+        "ringDegreeN": 8192,
+        "targetDepth": 10,
+        "scaleBits": 40,
+        "plaintextModulusT": 65537,
+        "enableBootstrapping": false,
+        "bootstrapThresholdBits": 42,
+        "toyPlainA": 5,
+        "toyPlainB": 3
+      },
+      "expected": {
+        "effectiveLog2Q": 218,
+        "initialNoiseBudgetBits": 202.24,
+        "finalRemainingBudgetBits": 0,
+        "maxSafeDepthWithoutBootstrap": 4,
+        "bootstrapCount": 0,
+        "decryptionSucceeded": false,
+        "healthStatus": "NOISE_OVERFLOW_CORRUPTED",
+        "curveLength": 12,
+        "freshNoiseBits": 14.76,
+        "afterAddNoiseBits": 15.76,
+        "afterAddRemainingBits": 201.24,
+        "firstBootstrapStep": null,
+        "lastStep": {
+          "step": 11,
+          "depth": 10,
+          "operation": "MULT_RELIN_RESCALE_L10",
+          "noiseBits": 271.25,
+          "remainingBudgetBits": 0,
+          "noisePercentOfModulus": 100,
+          "overflowed": true,
+          "bootstrapped": false,
+          "modulusBits": 217
+        }
+      }
+    },
+    {
+      "id": "ckks_n16384_l16_boot_sawtooth",
+      "input": {
+        "scheme": "CKKS",
+        "ringDegreeN": 16384,
+        "targetDepth": 16,
+        "scaleBits": 40,
+        "plaintextModulusT": 65537,
+        "enableBootstrapping": true,
+        "bootstrapThresholdBits": 48,
+        "toyPlainA": 5,
+        "toyPlainB": 3
+      },
+      "expected": {
+        "effectiveLog2Q": 438,
+        "initialNoiseBudgetBits": 421.74,
+        "finalRemainingBudgetBits": 178.68,
+        "maxSafeDepthWithoutBootstrap": 9,
+        "bootstrapCount": 2,
+        "decryptionSucceeded": true,
+        "healthStatus": "BOOTSTRAPPED_HEALTHY",
+        "curveLength": 20,
+        "freshNoiseBits": 15.26,
+        "afterAddNoiseBits": 16.26,
+        "afterAddRemainingBits": 420.74,
+        "firstBootstrapStep": {
+          "step": 11,
+          "depth": 9,
+          "operation": "BOOTSTRAPPING_REFRESH",
+          "noiseBits": 175.52,
+          "remainingBudgetBits": 261.48,
+          "noisePercentOfModulus": 40.16,
+          "overflowed": false,
+          "bootstrapped": true,
+          "modulusBits": 437
+        },
+        "lastStep": {
+          "step": 19,
+          "depth": 16,
+          "operation": "MULT_RELIN_RESCALE_L16",
+          "noiseBits": 258.32,
+          "remainingBudgetBits": 178.68,
+          "noisePercentOfModulus": 59.11,
+          "overflowed": false,
+          "bootstrapped": false,
+          "modulusBits": 437
+        }
+      }
+    },
+    {
+      "id": "ckks_n32768_l12_leveled_safe",
+      "input": {
+        "scheme": "CKKS",
+        "ringDegreeN": 32768,
+        "targetDepth": 12,
+        "scaleBits": 40,
+        "plaintextModulusT": 65537,
+        "enableBootstrapping": false,
+        "bootstrapThresholdBits": 44,
+        "toyPlainA": 7,
+        "toyPlainB": 4
+      },
+      "expected": {
+        "effectiveLog2Q": 881,
+        "initialNoiseBudgetBits": 864.24,
+        "finalRemainingBudgetBits": 366.44,
+        "maxSafeDepthWithoutBootstrap": 20,
+        "bootstrapCount": 0,
+        "decryptionSucceeded": true,
+        "healthStatus": "VERIFIED_SAFE",
+        "curveLength": 14,
+        "freshNoiseBits": 15.76,
+        "afterAddNoiseBits": 16.76,
+        "afterAddRemainingBits": 863.24,
+        "firstBootstrapStep": null,
+        "lastStep": {
+          "step": 13,
+          "depth": 12,
+          "operation": "MULT_RELIN_RESCALE_L12",
+          "noiseBits": 513.56,
+          "remainingBudgetBits": 366.44,
+          "noisePercentOfModulus": 58.36,
+          "overflowed": false,
+          "bootstrapped": false,
+          "modulusBits": 880
+        }
+      }
+    },
+    {
+      "id": "bfv_n16384_l6_shallow_safe",
+      "input": {
+        "scheme": "BFV",
+        "ringDegreeN": 16384,
+        "targetDepth": 6,
+        "scaleBits": 40,
+        "plaintextModulusT": 65537,
+        "enableBootstrapping": false,
+        "bootstrapThresholdBits": 42,
+        "toyPlainA": 7,
+        "toyPlainB": 4
+      },
+      "expected": {
+        "effectiveLog2Q": 438,
+        "initialNoiseBudgetBits": 407.74,
+        "finalRemainingBudgetBits": 237.54,
+        "maxSafeDepthWithoutBootstrap": 14,
+        "bootstrapCount": 0,
+        "decryptionSucceeded": true,
+        "healthStatus": "VERIFIED_SAFE",
+        "curveLength": 8,
+        "freshNoiseBits": 29.26,
+        "afterAddNoiseBits": 30.26,
+        "afterAddRemainingBits": 406.74,
+        "firstBootstrapStep": null,
+        "lastStep": {
+          "step": 7,
+          "depth": 6,
+          "operation": "BFV_TENSOR_MULT_L6",
+          "noiseBits": 199.46,
+          "remainingBudgetBits": 237.54,
+          "noisePercentOfModulus": 45.64,
+          "overflowed": false,
+          "bootstrapped": false,
+          "modulusBits": 437
+        }
+      }
+    },
+    {
+      "id": "bfv_n8192_l12_boot_healthy",
+      "input": {
+        "scheme": "BFV",
+        "ringDegreeN": 8192,
+        "targetDepth": 12,
+        "scaleBits": 40,
+        "plaintextModulusT": 65537,
+        "enableBootstrapping": true,
+        "bootstrapThresholdBits": 44,
+        "toyPlainA": 9,
+        "toyPlainB": 6
+      },
+      "expected": {
+        "effectiveLog2Q": 218,
+        "initialNoiseBudgetBits": 188.24,
+        "finalRemainingBudgetBits": 81.48,
+        "maxSafeDepthWithoutBootstrap": 6,
+        "bootstrapCount": 4,
+        "decryptionSucceeded": true,
+        "healthStatus": "BOOTSTRAPPED_HEALTHY",
+        "curveLength": 18,
+        "freshNoiseBits": 28.76,
+        "afterAddNoiseBits": 29.76,
+        "afterAddRemainingBits": 187.24,
+        "firstBootstrapStep": {
+          "step": 7,
+          "depth": 5,
+          "operation": "BOOTSTRAPPING_REFRESH",
+          "noiseBits": 107.82,
+          "remainingBudgetBits": 109.18,
+          "noisePercentOfModulus": 49.69,
+          "overflowed": false,
+          "bootstrapped": true,
+          "modulusBits": 217
+        },
+        "lastStep": {
+          "step": 17,
+          "depth": 12,
+          "operation": "BFV_TENSOR_MULT_L12",
+          "noiseBits": 135.52,
+          "remainingBudgetBits": 81.48,
+          "noisePercentOfModulus": 62.45,
+          "overflowed": false,
+          "bootstrapped": false,
+          "modulusBits": 217
+        }
+      }
+    },
+    {
+      "id": "bfv_n4096_l6_no_boot_overflow",
+      "input": {
+        "scheme": "BFV",
+        "ringDegreeN": 4096,
+        "targetDepth": 6,
+        "scaleBits": 40,
+        "plaintextModulusT": 65537,
+        "enableBootstrapping": false,
+        "bootstrapThresholdBits": 40,
+        "toyPlainA": 5,
+        "toyPlainB": 3
+      },
+      "expected": {
+        "effectiveLog2Q": 109,
+        "initialNoiseBudgetBits": 79.74,
+        "finalRemainingBudgetBits": 0,
+        "maxSafeDepthWithoutBootstrap": 2,
+        "bootstrapCount": 0,
+        "decryptionSucceeded": false,
+        "healthStatus": "NOISE_OVERFLOW_CORRUPTED",
+        "curveLength": 8,
+        "freshNoiseBits": 28.26,
+        "afterAddNoiseBits": 29.26,
+        "afterAddRemainingBits": 78.74,
+        "firstBootstrapStep": null,
+        "lastStep": {
+          "step": 7,
+          "depth": 6,
+          "operation": "BFV_TENSOR_MULT_L6",
+          "noiseBits": 135,
+          "remainingBudgetBits": 0,
+          "noisePercentOfModulus": 100,
+          "overflowed": true,
+          "bootstrapped": false,
+          "modulusBits": 108
+        }
+      }
+    },
+    {
+      "id": "tfhe_n8192_l24_pbs_sustained",
+      "input": {
+        "scheme": "TFHE",
+        "ringDegreeN": 8192,
+        "targetDepth": 24,
+        "scaleBits": 40,
+        "plaintextModulusT": 65537,
+        "enableBootstrapping": true,
+        "bootstrapThresholdBits": 42,
+        "toyPlainA": 5,
+        "toyPlainB": 3
+      },
+      "expected": {
+        "effectiveLog2Q": 218,
+        "initialNoiseBudgetBits": 45.5,
+        "finalRemainingBudgetBits": 11.67,
+        "maxSafeDepthWithoutBootstrap": 3,
+        "bootstrapCount": 11,
+        "decryptionSucceeded": true,
+        "healthStatus": "CRITICAL_NEAR_Q_HALF",
+        "curveLength": 37,
+        "freshNoiseBits": 10.5,
+        "afterAddNoiseBits": 11.5,
+        "afterAddRemainingBits": 44.5,
+        "firstBootstrapStep": {
+          "step": 4,
+          "depth": 2,
+          "operation": "TFHE_PBS_REFRESH",
+          "noiseBits": 17.33,
+          "remainingBudgetBits": 38.67,
+          "noisePercentOfModulus": 30.94,
+          "overflowed": false,
+          "bootstrapped": true,
+          "modulusBits": 56
+        },
+        "lastStep": {
+          "step": 36,
+          "depth": 24,
+          "operation": "TFHE_GATE_OP_L24",
+          "noiseBits": 44.33,
+          "remainingBudgetBits": 11.67,
+          "noisePercentOfModulus": 79.15,
+          "overflowed": false,
+          "bootstrapped": false,
+          "modulusBits": 56
+        }
+      }
+    },
+    {
+      "id": "ckks_n16384_l9_critical_margin",
+      "input": {
+        "scheme": "CKKS",
+        "ringDegreeN": 16384,
+        "targetDepth": 9,
+        "scaleBits": 40,
+        "plaintextModulusT": 65537,
+        "enableBootstrapping": false,
+        "bootstrapThresholdBits": 44,
+        "toyPlainA": 11,
+        "toyPlainB": 13
+      },
+      "expected": {
+        "effectiveLog2Q": 438,
+        "initialNoiseBudgetBits": 421.74,
+        "finalRemainingBudgetBits": 48.14,
+        "maxSafeDepthWithoutBootstrap": 9,
+        "bootstrapCount": 0,
+        "decryptionSucceeded": true,
+        "healthStatus": "VERIFIED_SAFE",
+        "curveLength": 11,
+        "freshNoiseBits": 15.26,
+        "afterAddNoiseBits": 16.26,
+        "afterAddRemainingBits": 420.74,
+        "firstBootstrapStep": null,
+        "lastStep": {
+          "step": 10,
+          "depth": 9,
+          "operation": "MULT_RELIN_RESCALE_L9",
+          "noiseBits": 388.86,
+          "remainingBudgetBits": 48.14,
+          "noisePercentOfModulus": 88.98,
+          "overflowed": false,
+          "bootstrapped": false,
+          "modulusBits": 437
+        }
+      }
+    }
+  ],
+  "securityEstimates": [
+    {
+      "id": "ckks_n4096_q109_ternary_128",
+      "input": {
+        "scheme": "CKKS",
+        "ringDegreeN": 4096,
+        "log2Q": 109,
+        "errorStdDevSigma": 3.2,
+        "secretDistribution": "TERNARY",
+        "scaleBits": 40,
+        "plaintextModulusT": 65537
+      },
+      "expected": {
+        "maxRecommendedLog2Q128": 109,
+        "maxRecommendedLog2Q192": 75,
+        "maxRecommendedLog2Q256": 58,
+        "classicalSecurityBits": 128,
+        "quantumSecurityBits": 116.1,
+        "bkzBlockSizeBeta": 438,
+        "hermiteRootFactorDelta": 1.003738,
+        "securityLevelLabel": "HE_STD_128_POST_QUANTUM",
+        "isPostQuantumSafe": true,
+        "ciphertextExpansionRatio": 6.81,
+        "relinearizationKeyMb": 0.89
+      }
+    },
+    {
+      "id": "ckks_n8192_q218_ternary_128",
+      "input": {
+        "scheme": "CKKS",
+        "ringDegreeN": 8192,
+        "log2Q": 218,
+        "errorStdDevSigma": 3.2,
+        "secretDistribution": "TERNARY",
+        "scaleBits": 40,
+        "plaintextModulusT": 65537
+      },
+      "expected": {
+        "maxRecommendedLog2Q128": 218,
+        "maxRecommendedLog2Q192": 152,
+        "maxRecommendedLog2Q256": 118,
+        "classicalSecurityBits": 128,
+        "quantumSecurityBits": 116.1,
+        "bkzBlockSizeBeta": 438,
+        "hermiteRootFactorDelta": 1.003738,
+        "securityLevelLabel": "HE_STD_128_POST_QUANTUM",
+        "isPostQuantumSafe": true,
+        "ciphertextExpansionRatio": 13.63,
+        "relinearizationKeyMb": 5.96
+      }
+    },
+    {
+      "id": "ckks_n16384_q438_ternary_128",
+      "input": {
+        "scheme": "CKKS",
+        "ringDegreeN": 16384,
+        "log2Q": 438,
+        "errorStdDevSigma": 3.2,
+        "secretDistribution": "TERNARY",
+        "scaleBits": 40,
+        "plaintextModulusT": 65537
+      },
+      "expected": {
+        "maxRecommendedLog2Q128": 438,
+        "maxRecommendedLog2Q192": 305,
+        "maxRecommendedLog2Q256": 237,
+        "classicalSecurityBits": 128,
+        "quantumSecurityBits": 116.1,
+        "bkzBlockSizeBeta": 438,
+        "hermiteRootFactorDelta": 1.003738,
+        "securityLevelLabel": "HE_STD_128_POST_QUANTUM",
+        "isPostQuantumSafe": true,
+        "ciphertextExpansionRatio": 27.38,
+        "relinearizationKeyMb": 43.12
+      }
+    },
+    {
+      "id": "ckks_n16384_q305_ternary_192",
+      "input": {
+        "scheme": "CKKS",
+        "ringDegreeN": 16384,
+        "log2Q": 305,
+        "errorStdDevSigma": 3.2,
+        "secretDistribution": "TERNARY",
+        "scaleBits": 40,
+        "plaintextModulusT": 65537
+      },
+      "expected": {
+        "maxRecommendedLog2Q128": 438,
+        "maxRecommendedLog2Q192": 305,
+        "maxRecommendedLog2Q256": 237,
+        "classicalSecurityBits": 192,
+        "quantumSecurityBits": 174.4,
+        "bkzBlockSizeBeta": 658,
+        "hermiteRootFactorDelta": 1.002792,
+        "securityLevelLabel": "HE_STD_192_POST_QUANTUM",
+        "isPostQuantumSafe": true,
+        "ciphertextExpansionRatio": 19.06,
+        "relinearizationKeyMb": 20.02
+      }
+    },
+    {
+      "id": "ckks_n32768_q476_ternary_256",
+      "input": {
+        "scheme": "CKKS",
+        "ringDegreeN": 32768,
+        "log2Q": 476,
+        "errorStdDevSigma": 3.2,
+        "secretDistribution": "TERNARY",
+        "scaleBits": 40,
+        "plaintextModulusT": 65537
+      },
+      "expected": {
+        "maxRecommendedLog2Q128": 881,
+        "maxRecommendedLog2Q192": 611,
+        "maxRecommendedLog2Q256": 476,
+        "classicalSecurityBits": 256,
+        "quantumSecurityBits": 232.4,
+        "bkzBlockSizeBeta": 877,
+        "hermiteRootFactorDelta": 1.002256,
+        "securityLevelLabel": "HE_STD_256_POST_QUANTUM",
+        "isPostQuantumSafe": true,
+        "ciphertextExpansionRatio": 29.75,
+        "relinearizationKeyMb": 93.71
+      }
+    },
+    {
+      "id": "ckks_n8192_q420_over_modulus_insecure",
+      "input": {
+        "scheme": "CKKS",
+        "ringDegreeN": 8192,
+        "log2Q": 420,
+        "errorStdDevSigma": 3.2,
+        "secretDistribution": "TERNARY",
+        "scaleBits": 40,
+        "plaintextModulusT": 65537
+      },
+      "expected": {
+        "maxRecommendedLog2Q128": 218,
+        "maxRecommendedLog2Q192": 152,
+        "maxRecommendedLog2Q256": 118,
+        "classicalSecurityBits": 66.4,
+        "quantumSecurityBits": 60.2,
+        "bkzBlockSizeBeta": 227,
+        "hermiteRootFactorDelta": 1.005804,
+        "securityLevelLabel": "OVER_MODULUS_INSECURE",
+        "isPostQuantumSafe": false,
+        "ciphertextExpansionRatio": 26.25,
+        "relinearizationKeyMb": 18.38
+      }
+    },
+    {
+      "id": "bfv_n16384_q360_gaussian",
+      "input": {
+        "scheme": "BFV",
+        "ringDegreeN": 16384,
+        "log2Q": 360,
+        "errorStdDevSigma": 4,
+        "secretDistribution": "GAUSSIAN",
+        "scaleBits": 40,
+        "plaintextModulusT": 65537
+      },
+      "expected": {
+        "maxRecommendedLog2Q128": 438,
+        "maxRecommendedLog2Q192": 305,
+        "maxRecommendedLog2Q256": 237,
+        "classicalSecurityBits": 171.3,
+        "quantumSecurityBits": 155.6,
+        "bkzBlockSizeBeta": 587,
+        "hermiteRootFactorDelta": 1.003034,
+        "securityLevelLabel": "HE_STD_128_POST_QUANTUM",
+        "isPostQuantumSafe": true,
+        "ciphertextExpansionRatio": 45,
+        "relinearizationKeyMb": 27.56
+      }
+    },
+    {
+      "id": "bfv_n8192_q180_binary",
+      "input": {
+        "scheme": "BFV",
+        "ringDegreeN": 8192,
+        "log2Q": 180,
+        "errorStdDevSigma": 2.8,
+        "secretDistribution": "BINARY",
+        "scaleBits": 40,
+        "plaintextModulusT": 65537
+      },
+      "expected": {
+        "maxRecommendedLog2Q128": 218,
+        "maxRecommendedLog2Q192": 152,
+        "maxRecommendedLog2Q256": 118,
+        "classicalSecurityBits": 154.5,
+        "quantumSecurityBits": 140.2,
+        "bkzBlockSizeBeta": 529,
+        "hermiteRootFactorDelta": 1.00327,
+        "securityLevelLabel": "HE_STD_128_POST_QUANTUM",
+        "isPostQuantumSafe": true,
+        "ciphertextExpansionRatio": 22.5,
+        "relinearizationKeyMb": 3.94
+      }
+    }
+  ],
+  "schemeBenchmarks": [
+    {
+      "id": "bench_128b_d8",
+      "input": {
+        "targetDepth": 8,
+        "securityBits": 128
+      },
+      "expected": {
+        "fastestSchemeForDepth": "TFHE (N=4096)",
+        "highestThroughputScheme": "BFV (N=4096)",
+        "rows": [
+          {
+            "scheme": "BFV",
+            "ringDegreeN": 4096,
+            "maxLog2Q": 109,
+            "batchSlots": 4096,
+            "ciphertextSizeKb": 109,
+            "evalKeySizeMb": 0.86,
+            "addLatencyUs": 10.5,
+            "multLatencyMs": 1.18,
+            "rescaleLatencyMs": 0,
+            "bootstrapLatencyMs": 2208.5,
+            "throughputOpsPerSec": 3471186,
+            "maxDepthWithoutBootstrap": 2
+          },
+          {
+            "scheme": "CKKS",
+            "ringDegreeN": 4096,
+            "maxLog2Q": 109,
+            "batchSlots": 2048,
+            "ciphertextSizeKb": 109,
+            "evalKeySizeMb": 0.91,
+            "addLatencyUs": 9,
+            "multLatencyMs": 0.9,
+            "rescaleLatencyMs": 0.16,
+            "bootstrapLatencyMs": 816.5,
+            "throughputOpsPerSec": 1932075,
+            "maxDepthWithoutBootstrap": 1
+          },
+          {
+            "scheme": "TFHE",
+            "ringDegreeN": 4096,
+            "maxLog2Q": 64,
+            "batchSlots": 1,
+            "ciphertextSizeKb": 12.2,
+            "evalKeySizeMb": 34.5,
+            "addLatencyUs": 3,
+            "multLatencyMs": 9.26,
+            "rescaleLatencyMs": 0,
+            "bootstrapLatencyMs": 9.73,
+            "throughputOpsPerSec": 103,
+            "maxDepthWithoutBootstrap": 999
+          },
+          {
+            "scheme": "BFV",
+            "ringDegreeN": 8192,
+            "maxLog2Q": 218,
+            "batchSlots": 8192,
+            "ciphertextSizeKb": 436,
+            "evalKeySizeMb": 5.75,
+            "addLatencyUs": 35,
+            "multLatencyMs": 4.25,
+            "rescaleLatencyMs": 0,
+            "bootstrapLatencyMs": 4800,
+            "throughputOpsPerSec": 1927529,
+            "maxDepthWithoutBootstrap": 6
+          },
+          {
+            "scheme": "CKKS",
+            "ringDegreeN": 8192,
+            "maxLog2Q": 218,
+            "batchSlots": 4096,
+            "ciphertextSizeKb": 436,
+            "evalKeySizeMb": 6.05,
+            "addLatencyUs": 30,
+            "multLatencyMs": 3.25,
+            "rescaleLatencyMs": 0.56,
+            "bootstrapLatencyMs": 1850,
+            "throughputOpsPerSec": 1075066,
+            "maxDepthWithoutBootstrap": 3
+          },
+          {
+            "scheme": "TFHE",
+            "ringDegreeN": 8192,
+            "maxLog2Q": 64,
+            "batchSlots": 1,
+            "ciphertextSizeKb": 20.4,
+            "evalKeySizeMb": 41,
+            "addLatencyUs": 4.2,
+            "multLatencyMs": 11.8,
+            "rescaleLatencyMs": 0,
+            "bootstrapLatencyMs": 12.4,
+            "throughputOpsPerSec": 81,
+            "maxDepthWithoutBootstrap": 999
+          },
+          {
+            "scheme": "BFV",
+            "ringDegreeN": 16384,
+            "maxLog2Q": 438,
+            "batchSlots": 16384,
+            "ciphertextSizeKb": 1752,
+            "evalKeySizeMb": 41.58,
+            "addLatencyUs": 126,
+            "multLatencyMs": 16.48,
+            "rescaleLatencyMs": 0,
+            "bootstrapLatencyMs": 10432.7,
+            "throughputOpsPerSec": 994175,
+            "maxDepthWithoutBootstrap": 14
+          },
+          {
+            "scheme": "CKKS",
+            "ringDegreeN": 16384,
+            "maxLog2Q": 438,
+            "batchSlots": 8192,
+            "ciphertextSizeKb": 1752,
+            "evalKeySizeMb": 43.73,
+            "addLatencyUs": 108,
+            "multLatencyMs": 12.6,
+            "rescaleLatencyMs": 2.18,
+            "bootstrapLatencyMs": 4191.7,
+            "throughputOpsPerSec": 554263,
+            "maxDepthWithoutBootstrap": 9
+          },
+          {
+            "scheme": "TFHE",
+            "ringDegreeN": 16384,
+            "maxLog2Q": 64,
+            "batchSlots": 1,
+            "ciphertextSizeKb": 36.8,
+            "evalKeySizeMb": 47.5,
+            "addLatencyUs": 5.9,
+            "multLatencyMs": 15.04,
+            "rescaleLatencyMs": 0,
+            "bootstrapLatencyMs": 15.8,
+            "throughputOpsPerSec": 63,
+            "maxDepthWithoutBootstrap": 999
+          },
+          {
+            "scheme": "BFV",
+            "ringDegreeN": 32768,
+            "maxLog2Q": 881,
+            "batchSlots": 32768,
+            "ciphertextSizeKb": 7048,
+            "evalKeySizeMb": 315.92,
+            "addLatencyUs": 476,
+            "multLatencyMs": 66.69,
+            "rescaleLatencyMs": 0,
+            "bootstrapLatencyMs": 22675.1,
+            "throughputOpsPerSec": 491348,
+            "maxDepthWithoutBootstrap": 29
+          },
+          {
+            "scheme": "CKKS",
+            "ringDegreeN": 32768,
+            "maxLog2Q": 881,
+            "batchSlots": 16384,
+            "ciphertextSizeKb": 7048,
+            "evalKeySizeMb": 332.3,
+            "addLatencyUs": 408,
+            "multLatencyMs": 51,
+            "rescaleLatencyMs": 8.83,
+            "bootstrapLatencyMs": 9497.4,
+            "throughputOpsPerSec": 273843,
+            "maxDepthWithoutBootstrap": 19
+          },
+          {
+            "scheme": "TFHE",
+            "ringDegreeN": 32768,
+            "maxLog2Q": 64,
+            "batchSlots": 1,
+            "ciphertextSizeKb": 69.5,
+            "evalKeySizeMb": 54,
+            "addLatencyUs": 8.4,
+            "multLatencyMs": 19.17,
+            "rescaleLatencyMs": 0,
+            "bootstrapLatencyMs": 20.14,
+            "throughputOpsPerSec": 50,
+            "maxDepthWithoutBootstrap": 999
+          }
+        ]
+      }
+    },
+    {
+      "id": "bench_192b_d12",
+      "input": {
+        "targetDepth": 12,
+        "securityBits": 192
+      },
+      "expected": {
+        "fastestSchemeForDepth": "TFHE (N=4096)",
+        "highestThroughputScheme": "BFV (N=4096)",
+        "rows": [
+          {
+            "scheme": "BFV",
+            "ringDegreeN": 4096,
+            "maxLog2Q": 75,
+            "batchSlots": 4096,
+            "ciphertextSizeKb": 75,
+            "evalKeySizeMb": 0.4,
+            "addLatencyUs": 7,
+            "multLatencyMs": 0.78,
+            "rescaleLatencyMs": 0,
+            "bootstrapLatencyMs": 2208.5,
+            "throughputOpsPerSec": 5251282,
+            "maxDepthWithoutBootstrap": 1
+          },
+          {
+            "scheme": "CKKS",
+            "ringDegreeN": 4096,
+            "maxLog2Q": 75,
+            "batchSlots": 2048,
+            "ciphertextSizeKb": 75,
+            "evalKeySizeMb": 0.42,
+            "addLatencyUs": 6,
+            "multLatencyMs": 0.6,
+            "rescaleLatencyMs": 0.1,
+            "bootstrapLatencyMs": 816.5,
+            "throughputOpsPerSec": 2925714,
+            "maxDepthWithoutBootstrap": 1
+          },
+          {
+            "scheme": "TFHE",
+            "ringDegreeN": 4096,
+            "maxLog2Q": 64,
+            "batchSlots": 1,
+            "ciphertextSizeKb": 12.2,
+            "evalKeySizeMb": 34.5,
+            "addLatencyUs": 3,
+            "multLatencyMs": 9.26,
+            "rescaleLatencyMs": 0,
+            "bootstrapLatencyMs": 9.73,
+            "throughputOpsPerSec": 103,
+            "maxDepthWithoutBootstrap": 999
+          },
+          {
+            "scheme": "BFV",
+            "ringDegreeN": 8192,
+            "maxLog2Q": 152,
+            "batchSlots": 8192,
+            "ciphertextSizeKb": 304,
+            "evalKeySizeMb": 2.4,
+            "addLatencyUs": 21,
+            "multLatencyMs": 2.55,
+            "rescaleLatencyMs": 0,
+            "bootstrapLatencyMs": 4800,
+            "throughputOpsPerSec": 3212549,
+            "maxDepthWithoutBootstrap": 4
+          },
+          {
+            "scheme": "CKKS",
+            "ringDegreeN": 8192,
+            "maxLog2Q": 152,
+            "batchSlots": 4096,
+            "ciphertextSizeKb": 304,
+            "evalKeySizeMb": 2.53,
+            "addLatencyUs": 18,
+            "multLatencyMs": 1.95,
+            "rescaleLatencyMs": 0.34,
+            "bootstrapLatencyMs": 1850,
+            "throughputOpsPerSec": 1788646,
+            "maxDepthWithoutBootstrap": 2
+          },
+          {
+            "scheme": "TFHE",
+            "ringDegreeN": 8192,
+            "maxLog2Q": 64,
+            "batchSlots": 1,
+            "ciphertextSizeKb": 20.4,
+            "evalKeySizeMb": 41,
+            "addLatencyUs": 4.2,
+            "multLatencyMs": 11.8,
+            "rescaleLatencyMs": 0,
+            "bootstrapLatencyMs": 12.4,
+            "throughputOpsPerSec": 81,
+            "maxDepthWithoutBootstrap": 999
+          },
+          {
+            "scheme": "BFV",
+            "ringDegreeN": 16384,
+            "maxLog2Q": 305,
+            "batchSlots": 16384,
+            "ciphertextSizeKb": 1220,
+            "evalKeySizeMb": 19.3,
+            "addLatencyUs": 84,
+            "multLatencyMs": 10.98,
+            "rescaleLatencyMs": 0,
+            "bootstrapLatencyMs": 10432.7,
+            "throughputOpsPerSec": 1492168,
+            "maxDepthWithoutBootstrap": 9
+          },
+          {
+            "scheme": "CKKS",
+            "ringDegreeN": 16384,
+            "maxLog2Q": 305,
+            "batchSlots": 8192,
+            "ciphertextSizeKb": 1220,
+            "evalKeySizeMb": 20.3,
+            "addLatencyUs": 72,
+            "multLatencyMs": 8.4,
+            "rescaleLatencyMs": 1.45,
+            "bootstrapLatencyMs": 4191.7,
+            "throughputOpsPerSec": 831675,
+            "maxDepthWithoutBootstrap": 5
+          },
+          {
+            "scheme": "TFHE",
+            "ringDegreeN": 16384,
+            "maxLog2Q": 64,
+            "batchSlots": 1,
+            "ciphertextSizeKb": 36.8,
+            "evalKeySizeMb": 47.5,
+            "addLatencyUs": 5.9,
+            "multLatencyMs": 15.04,
+            "rescaleLatencyMs": 0,
+            "bootstrapLatencyMs": 15.8,
+            "throughputOpsPerSec": 63,
+            "maxDepthWithoutBootstrap": 999
+          },
+          {
+            "scheme": "BFV",
+            "ringDegreeN": 32768,
+            "maxLog2Q": 611,
+            "batchSlots": 32768,
+            "ciphertextSizeKb": 4888,
+            "evalKeySizeMb": 154.66,
+            "addLatencyUs": 336,
+            "multLatencyMs": 47.08,
+            "rescaleLatencyMs": 0,
+            "bootstrapLatencyMs": 22675.1,
+            "throughputOpsPerSec": 696007,
+            "maxDepthWithoutBootstrap": 19
+          },
+          {
+            "scheme": "CKKS",
+            "ringDegreeN": 32768,
+            "maxLog2Q": 611,
+            "batchSlots": 16384,
+            "ciphertextSizeKb": 4888,
+            "evalKeySizeMb": 162.68,
+            "addLatencyUs": 288,
+            "multLatencyMs": 36,
+            "rescaleLatencyMs": 6.23,
+            "bootstrapLatencyMs": 9497.4,
+            "throughputOpsPerSec": 387971,
+            "maxDepthWithoutBootstrap": 13
+          },
+          {
+            "scheme": "TFHE",
+            "ringDegreeN": 32768,
+            "maxLog2Q": 64,
+            "batchSlots": 1,
+            "ciphertextSizeKb": 69.5,
+            "evalKeySizeMb": 54,
+            "addLatencyUs": 8.4,
+            "multLatencyMs": 19.17,
+            "rescaleLatencyMs": 0,
+            "bootstrapLatencyMs": 20.14,
+            "throughputOpsPerSec": 50,
+            "maxDepthWithoutBootstrap": 999
+          }
+        ]
+      }
+    },
+    {
+      "id": "bench_256b_d6",
+      "input": {
+        "targetDepth": 6,
+        "securityBits": 256
+      },
+      "expected": {
+        "fastestSchemeForDepth": "BFV (N=16384)",
+        "highestThroughputScheme": "BFV (N=4096)",
+        "rows": [
+          {
+            "scheme": "BFV",
+            "ringDegreeN": 4096,
+            "maxLog2Q": 58,
+            "batchSlots": 4096,
+            "ciphertextSizeKb": 58,
+            "evalKeySizeMb": 0.31,
+            "addLatencyUs": 7,
+            "multLatencyMs": 0.78,
+            "rescaleLatencyMs": 0,
+            "bootstrapLatencyMs": 2208.5,
+            "throughputOpsPerSec": 5251282,
+            "maxDepthWithoutBootstrap": 1
+          },
+          {
+            "scheme": "CKKS",
+            "ringDegreeN": 4096,
+            "maxLog2Q": 58,
+            "batchSlots": 2048,
+            "ciphertextSizeKb": 58,
+            "evalKeySizeMb": 0.32,
+            "addLatencyUs": 6,
+            "multLatencyMs": 0.6,
+            "rescaleLatencyMs": 0.1,
+            "bootstrapLatencyMs": 816.5,
+            "throughputOpsPerSec": 2925714,
+            "maxDepthWithoutBootstrap": 1
+          },
+          {
+            "scheme": "TFHE",
+            "ringDegreeN": 4096,
+            "maxLog2Q": 64,
+            "batchSlots": 1,
+            "ciphertextSizeKb": 12.2,
+            "evalKeySizeMb": 34.5,
+            "addLatencyUs": 3,
+            "multLatencyMs": 9.26,
+            "rescaleLatencyMs": 0,
+            "bootstrapLatencyMs": 9.73,
+            "throughputOpsPerSec": 103,
+            "maxDepthWithoutBootstrap": 999
+          },
+          {
+            "scheme": "BFV",
+            "ringDegreeN": 8192,
+            "maxLog2Q": 118,
+            "batchSlots": 8192,
+            "ciphertextSizeKb": 236,
+            "evalKeySizeMb": 1.87,
+            "addLatencyUs": 21,
+            "multLatencyMs": 2.55,
+            "rescaleLatencyMs": 0,
+            "bootstrapLatencyMs": 4800,
+            "throughputOpsPerSec": 3212549,
+            "maxDepthWithoutBootstrap": 2
+          },
+          {
+            "scheme": "CKKS",
+            "ringDegreeN": 8192,
+            "maxLog2Q": 118,
+            "batchSlots": 4096,
+            "ciphertextSizeKb": 236,
+            "evalKeySizeMb": 1.96,
+            "addLatencyUs": 18,
+            "multLatencyMs": 1.95,
+            "rescaleLatencyMs": 0.34,
+            "bootstrapLatencyMs": 1850,
+            "throughputOpsPerSec": 1788646,
+            "maxDepthWithoutBootstrap": 1
+          },
+          {
+            "scheme": "TFHE",
+            "ringDegreeN": 8192,
+            "maxLog2Q": 64,
+            "batchSlots": 1,
+            "ciphertextSizeKb": 20.4,
+            "evalKeySizeMb": 41,
+            "addLatencyUs": 4.2,
+            "multLatencyMs": 11.8,
+            "rescaleLatencyMs": 0,
+            "bootstrapLatencyMs": 12.4,
+            "throughputOpsPerSec": 81,
+            "maxDepthWithoutBootstrap": 999
+          },
+          {
+            "scheme": "BFV",
+            "ringDegreeN": 16384,
+            "maxLog2Q": 237,
+            "batchSlots": 16384,
+            "ciphertextSizeKb": 948,
+            "evalKeySizeMb": 12.5,
+            "addLatencyUs": 70,
+            "multLatencyMs": 9.15,
+            "rescaleLatencyMs": 0,
+            "bootstrapLatencyMs": 10432.7,
+            "throughputOpsPerSec": 1790601,
+            "maxDepthWithoutBootstrap": 7
+          },
+          {
+            "scheme": "CKKS",
+            "ringDegreeN": 16384,
+            "maxLog2Q": 237,
+            "batchSlots": 8192,
+            "ciphertextSizeKb": 948,
+            "evalKeySizeMb": 13.15,
+            "addLatencyUs": 60,
+            "multLatencyMs": 7,
+            "rescaleLatencyMs": 1.21,
+            "bootstrapLatencyMs": 4191.7,
+            "throughputOpsPerSec": 997808,
+            "maxDepthWithoutBootstrap": 4
+          },
+          {
+            "scheme": "TFHE",
+            "ringDegreeN": 16384,
+            "maxLog2Q": 64,
+            "batchSlots": 1,
+            "ciphertextSizeKb": 36.8,
+            "evalKeySizeMb": 47.5,
+            "addLatencyUs": 5.9,
+            "multLatencyMs": 15.04,
+            "rescaleLatencyMs": 0,
+            "bootstrapLatencyMs": 15.8,
+            "throughputOpsPerSec": 63,
+            "maxDepthWithoutBootstrap": 999
+          },
+          {
+            "scheme": "BFV",
+            "ringDegreeN": 32768,
+            "maxLog2Q": 476,
+            "batchSlots": 32768,
+            "ciphertextSizeKb": 3808,
+            "evalKeySizeMb": 90.37,
+            "addLatencyUs": 252,
+            "multLatencyMs": 35.31,
+            "rescaleLatencyMs": 0,
+            "bootstrapLatencyMs": 22675.1,
+            "throughputOpsPerSec": 928009,
+            "maxDepthWithoutBootstrap": 15
+          },
+          {
+            "scheme": "CKKS",
+            "ringDegreeN": 32768,
+            "maxLog2Q": 476,
+            "batchSlots": 16384,
+            "ciphertextSizeKb": 3808,
+            "evalKeySizeMb": 95.05,
+            "addLatencyUs": 216,
+            "multLatencyMs": 27,
+            "rescaleLatencyMs": 4.67,
+            "bootstrapLatencyMs": 9497.4,
+            "throughputOpsPerSec": 517335,
+            "maxDepthWithoutBootstrap": 10
+          },
+          {
+            "scheme": "TFHE",
+            "ringDegreeN": 32768,
+            "maxLog2Q": 64,
+            "batchSlots": 1,
+            "ciphertextSizeKb": 69.5,
+            "evalKeySizeMb": 54,
+            "addLatencyUs": 8.4,
+            "multLatencyMs": 19.17,
+            "rescaleLatencyMs": 0,
+            "bootstrapLatencyMs": 20.14,
+            "throughputOpsPerSec": 50,
+            "maxDepthWithoutBootstrap": 999
+          }
+        ]
+      }
+    }
+  ],
+  "blindInferenceScenarios": [
+    {
+      "id": "credit_prime_ckks_n16384_l1",
+      "input": {
+        "domain": "CreditScoring",
+        "scheme": "CKKS",
+        "ringDegreeN": 16384,
+        "features": [
+          0.2,
+          0.15,
+          0.92,
+          0.85,
+          0.78
+        ],
+        "ensembleLayers": 1,
+        "enableBootstrapping": false,
+        "scaleBits": 40
+      },
+      "expected": {
+        "serverSawPlaintext": false,
+        "ciphertextCommitmentSha256": "9b9df3557ac30585efda1c1c861a8b97fde50e614666bc61f01dc675be5c332e",
+        "linearLogitPlaintext": 2.3315,
+        "exactSigmoidProbability": 0.91145,
+        "plaintextPolyProbability": 0.90861,
+        "encryptedPolyProbability": 0.90863,
+        "approximationError": 0.00284,
+        "noiseInducedError": 0.000019,
+        "decisionClass": "APPROVE_PRIME",
+        "decryptionValid": true,
+        "bootstrapTriggered": false,
+        "bootstrapCount": 0,
+        "finalNoiseBudgetBits": 282.22,
+        "totalLatencyMs": 26.3,
+        "circuitLayerCount": 5
+      }
+    },
+    {
+      "id": "credit_deep_overflow_no_boot",
+      "input": {
+        "domain": "CreditScoring",
+        "scheme": "CKKS",
+        "ringDegreeN": 8192,
+        "features": [
+          0.22,
+          0.18,
+          0.9,
+          0.82,
+          0.75
+        ],
+        "ensembleLayers": 4,
+        "enableBootstrapping": false,
+        "scaleBits": 40
+      },
+      "expected": {
+        "serverSawPlaintext": false,
+        "ciphertextCommitmentSha256": "c2aebdf3997a54ebb99a841a42de673a623ac633886463a7fe5269384f3ee031",
+        "linearLogitPlaintext": 2.1785,
+        "exactSigmoidProbability": 0.8983,
+        "plaintextPolyProbability": 0.88781,
+        "encryptedPolyProbability": 0.361,
+        "approximationError": 0.01049,
+        "noiseInducedError": 0.526809,
+        "decisionClass": "CORRUPTED_NOISE_OVERFLOW",
+        "decryptionValid": false,
+        "bootstrapTriggered": false,
+        "bootstrapCount": 0,
+        "finalNoiseBudgetBits": 0,
+        "totalLatencyMs": 44.95,
+        "circuitLayerCount": 17
+      }
+    },
+    {
+      "id": "credit_deep_bootstrap_recovered",
+      "input": {
+        "domain": "CreditScoring",
+        "scheme": "CKKS",
+        "ringDegreeN": 16384,
+        "features": [
+          0.22,
+          0.18,
+          0.9,
+          0.82,
+          0.75
+        ],
+        "ensembleLayers": 5,
+        "enableBootstrapping": true,
+        "scaleBits": 40
+      },
+      "expected": {
+        "serverSawPlaintext": false,
+        "ciphertextCommitmentSha256": "05da416300379042dcf7598437f28adc7cac7439004e17735b8fca6a4679a8d4",
+        "linearLogitPlaintext": 2.1785,
+        "exactSigmoidProbability": 0.8983,
+        "plaintextPolyProbability": 0.88781,
+        "encryptedPolyProbability": 0.88773,
+        "approximationError": 0.01049,
+        "noiseInducedError": 0.000083,
+        "decisionClass": "APPROVE_PRIME",
+        "decryptionValid": true,
+        "bootstrapTriggered": true,
+        "bootstrapCount": 2,
+        "finalNoiseBudgetBits": 205.82,
+        "totalLatencyMs": 8494.44,
+        "circuitLayerCount": 23
+      }
+    },
+    {
+      "id": "medical_critical_icu_ckks",
+      "input": {
+        "domain": "MedicalTriage",
+        "scheme": "CKKS",
+        "ringDegreeN": 16384,
+        "features": [
+          0.92,
+          0.85,
+          0.95,
+          0.88,
+          0.8
+        ],
+        "ensembleLayers": 1,
+        "enableBootstrapping": true,
+        "scaleBits": 40
+      },
+      "expected": {
+        "serverSawPlaintext": false,
+        "ciphertextCommitmentSha256": "12f2e4f5e31a46e31d604d4afab85a632990379dd6a664cfa6cdb8ca7d866729",
+        "linearLogitPlaintext": 4.046,
+        "exactSigmoidProbability": 0.98281,
+        "plaintextPolyProbability": 1,
+        "encryptedPolyProbability": 0.99993,
+        "approximationError": 0.01719,
+        "noiseInducedError": 0.000074,
+        "decisionClass": "CRITICAL_ICU_ALERT",
+        "decryptionValid": true,
+        "bootstrapTriggered": false,
+        "bootstrapCount": 0,
+        "finalNoiseBudgetBits": 282.22,
+        "totalLatencyMs": 26.3,
+        "circuitLayerCount": 5
+      }
+    },
+    {
+      "id": "medical_tfhe_pbs_l2",
+      "input": {
+        "domain": "MedicalTriage",
+        "scheme": "TFHE",
+        "ringDegreeN": 8192,
+        "features": [
+          0.45,
+          0.38,
+          0.62,
+          0.3,
+          0.55
+        ],
+        "ensembleLayers": 2,
+        "enableBootstrapping": true,
+        "scaleBits": 40
+      },
+      "expected": {
+        "serverSawPlaintext": false,
+        "ciphertextCommitmentSha256": "3a88802c1d1e4127514a512e2542bca025d5c1289f85c1c671513774f9372c26",
+        "linearLogitPlaintext": 1.222,
+        "exactSigmoidProbability": 0.77242,
+        "plaintextPolyProbability": 0.73343,
+        "encryptedPolyProbability": 0.73339,
+        "approximationError": 0.03898,
+        "noiseInducedError": 0.000047,
+        "decisionClass": "CRITICAL_ICU_ALERT",
+        "decryptionValid": true,
+        "bootstrapTriggered": true,
+        "bootstrapCount": 7,
+        "finalNoiseBudgetBits": 36.73,
+        "totalLatencyMs": 110.55,
+        "circuitLayerCount": 16
+      }
+    }
+  ]
+}
