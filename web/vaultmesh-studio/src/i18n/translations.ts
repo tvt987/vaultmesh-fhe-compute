@@ -133,6 +133,16 @@ export interface TranslationPack {
   shortcutLocale: string;
   shortcutLegend: string;
   shortcutClose: string;
+  livingBarTitle: string;
+  livingAutoOn: string;
+  livingAutoOff: string;
+  livingBarAria: string;
+  docsLauncherBtn: string;
+  docsDrawerTitle: string;
+  docsQuickJump: string;
+  docsCopyMd: string;
+  docsCopiedMd: string;
+  docsCloseLabel: string;
 }
 
 export const TRANSLATIONS: Record<Locale, TranslationPack> = {
@@ -280,7 +290,17 @@ export const TRANSLATIONS: Record<Locale, TranslationPack> = {
     shortcutResetCam: "Reset 3D camera orbit",
     shortcutLocale: "Toggle EN / VI language",
     shortcutLegend: "Toggle shortcut legend",
-    shortcutClose: "Close"
+    shortcutClose: "Close",
+    livingBarTitle: "FHE LIVING COMPUTE",
+    livingAutoOn: "Auto: ON",
+    livingAutoOff: "Auto: OFF",
+    livingBarAria: "FHE Reactor Living Compute Phases",
+    docsLauncherBtn: "Docs & Tech",
+    docsDrawerTitle: "VAULTMESH FHE // ENGINEERING DOSSIER",
+    docsQuickJump: "QUICK SECTION JUMP",
+    docsCopyMd: "Copy MD",
+    docsCopiedMd: "Copied",
+    docsCloseLabel: "Close project documentation"
   },
   vi: {
     brandTitle: "VAULTMESH FHE",
@@ -426,6 +446,16 @@ export const TRANSLATIONS: Record<Locale, TranslationPack> = {
     shortcutResetCam: "Đặt lại góc máy 3D",
     shortcutLocale: "Đổi ngôn ngữ EN / VI",
     shortcutLegend: "Bật / tắt bảng phím",
-    shortcutClose: "Đóng"
+    shortcutClose: "Đóng",
+    livingBarTitle: "MÔ PHỎNG FHE SỐNG",
+    livingAutoOn: "Tự Động: BẬT",
+    livingAutoOff: "Tự Động: TẮT",
+    livingBarAria: "Chu trình hoạt động lõi FHE",
+    docsLauncherBtn: "Tài Liệu",
+    docsDrawerTitle: "VAULTMESH FHE // HỒ SƠ KỸ THUẬT",
+    docsQuickJump: "MỤC LỤC NHANH",
+    docsCopyMd: "Chép MD",
+    docsCopiedMd: "Đã Chép",
+    docsCloseLabel: "Đóng tài liệu dự án"
   }
 };

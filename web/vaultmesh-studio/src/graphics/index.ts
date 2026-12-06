@@ -49,3 +49,5 @@ export {
   type ProjectedCalloutPin,
   type Vec3Tuple
 } from "./spatialToolsOverlay";
+
+export { LivingFheActorsAssembly } from "./livingFheActors";

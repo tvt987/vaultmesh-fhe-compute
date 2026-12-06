@@ -1,12 +1,20 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
-import { Minus, Plus, Scissors, Sparkles } from "lucide-react";
-import type { AluGateId, CameraPreset, FheScheme, RingDegree } from "../engine/types";
+import { Minus, Plus, RefreshCw, Scissors, Sparkles } from "lucide-react";
+import type { AluGateId, CameraPreset, FheScheme, Locale, RingDegree } from "../engine/types";
+import {
+  advanceFheActivityState,
+  FHE_ACTIVITY_PHASES,
+  getFheActivityPhase,
+  type FheActivityDirectorState,
+  type FheActivityPhaseId
+} from "../engines/fheActivityDirector";
 import type { TranslationPack } from "../i18n/translations";
 import { StudioStageRuntime, type ChamberAtmospherePreset } from "../graphics";
 import { FheCryoReactorController, type FheReactorPickAction } from "../graphics/fheReactorScene";
 
 interface NoiseTower3DProps {
+  locale: Locale;
   scheme: FheScheme;
   ringDegreeN: RingDegree;
   targetDepth: number;
@@ -24,6 +32,10 @@ interface NoiseTower3DProps {
   onToggleCutaway: () => void;
   activeGate: AluGateId;
   onScenePick: (pick: FheReactorPickAction) => void;
+  activityState: FheActivityDirectorState;
+  onSelectActivityPhase: (phaseId: FheActivityPhaseId) => void;
+  onToggleActivityAutoCycle: () => void;
+  onSyncActivityState: (next: FheActivityDirectorState) => void;
   paused?: boolean;
   onTogglePause?: () => void;
   resetSignal?: number;
@@ -32,6 +44,7 @@ interface NoiseTower3DProps {
 }
 
 export default function NoiseTower3D({
+  locale,
   scheme,
   ringDegreeN,
   targetDepth,
@@ -49,6 +62,10 @@ export default function NoiseTower3D({
   onToggleCutaway,
   activeGate,
   onScenePick,
+  activityState,
+  onSelectActivityPhase,
+  onToggleActivityAutoCycle,
+  onSyncActivityState,
   paused = false,
   onTogglePause,
   resetSignal = 0,
@@ -67,6 +84,19 @@ export default function NoiseTower3D({
   const controllerRef = useRef<FheCryoReactorController | null>(null);
   const onScenePickRef = useRef(onScenePick);
   onScenePickRef.current = onScenePick;
+  const onSyncActivityStateRef = useRef(onSyncActivityState);
+  onSyncActivityStateRef.current = onSyncActivityState;
+  const directorRef = useRef<FheActivityDirectorState>(activityState);
+  const lastReportedPhaseRef = useRef<FheActivityPhaseId>(activityState.phaseId);
+
+  if (
+    directorRef.current.phaseId !== activityState.phaseId ||
+    directorRef.current.autoCycle !== activityState.autoCycle ||
+    directorRef.current.transitionCount !== activityState.transitionCount
+  ) {
+    directorRef.current = activityState;
+    lastReportedPhaseRef.current = activityState.phaseId;
+  }
 
   const labelsRef = useRef({ paused: t.hudPausedGpu, reduced: t.hudReducedGpu });
   labelsRef.current = { paused: t.hudPausedGpu, reduced: t.hudReducedGpu };
@@ -83,7 +113,8 @@ export default function NoiseTower3D({
     cameraPreset,
     atmosphere,
     cutawayEnabled,
-    activeGate
+    activeGate,
+    activityState
   });
   stateRef.current = {
     scheme,
@@ -97,7 +128,8 @@ export default function NoiseTower3D({
     cameraPreset,
     atmosphere,
     cutawayEnabled,
-    activeGate
+    activeGate,
+    activityState: directorRef.current
   };
 
   const syncCalloutDom = () => {
@@ -125,9 +157,7 @@ export default function NoiseTower3D({
     const rt = runtimeRef.current;
     if (!ctrl || !rt) return;
     ctrl.syncStateToScene(stateRef.current, rt.renderer);
-    if (paused || rt.tierProfile.tier !== "balanced-swiftshader") {
-      rt.renderSingleFrame(0);
-    }
+    rt.renderSingleFrame(0);
     syncCalloutDom();
   }, [
     paused,
@@ -142,7 +172,10 @@ export default function NoiseTower3D({
     cameraPreset,
     atmosphere,
     cutawayEnabled,
-    activeGate
+    activeGate,
+    activityState.phaseId,
+    activityState.autoCycle,
+    activityState.transitionCount
   ]);
 
   useEffect(() => {
@@ -341,6 +374,15 @@ export default function NoiseTower3D({
     window.addEventListener("blur", onWindowBlur);
 
     runtime.start((dt, elapsedSec, scratch) => {
+      if (dt > 0) {
+        const nextDirector = advanceFheActivityState(directorRef.current, dt);
+        directorRef.current = nextDirector;
+        controller.setActivityState(nextDirector);
+        if (nextDirector.phaseId !== lastReportedPhaseRef.current) {
+          lastReportedPhaseRef.current = nextDirector.phaseId;
+          onSyncActivityStateRef.current(nextDirector);
+        }
+      }
       controller.updateFrame(dt, elapsedSec, scratch);
       if (controller.hoveredPickId || controller.selectedPickId) {
         syncCalloutDom();
@@ -383,6 +425,9 @@ export default function NoiseTower3D({
       : atmosphere === "copper-forge"
         ? t.atmoCopper
         : t.atmoCryo;
+
+  const activePhaseSpec = getFheActivityPhase(activityState.phaseId);
+  const activePhaseCopy = activePhaseSpec.labels[locale];
 
   return (
     <div className="vm-stage-wrap" data-testid="hero-3d-stage">
@@ -541,15 +586,69 @@ export default function NoiseTower3D({
         </div>
       </div>
 
-      {/* Bottom Telemetry Strip */}
+      {/* Bottom Telemetry Strip + FHE Reactor Living Compute Activity Bar */}
       <div className="vm-stage-hud-bottom">
-        <span className="vm-stage-telemetry" data-testid="hud-live-status">
-          {scheme} · N={ringDegreeN} · L={targetDepth} · {noisePercent.toFixed(1)}% Q · {atmosphereLabel} ·{" "}
-          {cutawayEnabled ? t.cutawayOpen : t.cutawaySealed} · {activeGate}
-        </span>
-        <span className="vm-stage-telemetry">
-          {t.hudBudgetLabel}: {remainingBudgetBits.toFixed(1)}/{effectiveLog2Q.toFixed(0)}b · {t.hudZoomHint}
-        </span>
+        <div className="vm-stage-telemetry-row">
+          <span className="vm-stage-telemetry" data-testid="hud-live-status">
+            {scheme} · N={ringDegreeN} · L={targetDepth} · {noisePercent.toFixed(1)}% Q · {atmosphereLabel} ·{" "}
+            {cutawayEnabled ? t.cutawayOpen : t.cutawaySealed} · {activeGate}
+          </span>
+          <span className="vm-stage-telemetry">
+            {t.hudBudgetLabel}: {remainingBudgetBits.toFixed(1)}/{effectiveLog2Q.toFixed(0)}b · {t.hudZoomHint}
+          </span>
+        </div>
+
+        <div
+          className="vm-living-bar"
+          role="region"
+          aria-label={t.livingBarAria}
+          data-testid="fhe-living-compute-bar"
+          data-active-phase={activityState.phaseId}
+        >
+          <div className="vm-living-meta">
+            <span
+              className="vm-living-dot"
+              style={{ backgroundColor: activePhaseSpec.accentHex }}
+              aria-hidden="true"
+            />
+            <span className="vm-living-badge">{activePhaseCopy.badge}</span>
+            <span className="vm-living-detail">{activePhaseCopy.detail}</span>
+          </div>
+
+          <div className="vm-living-controls">
+            <div className="vm-living-phases" role="group" aria-label={t.livingBarTitle}>
+              {FHE_ACTIVITY_PHASES.map((phase) => {
+                const isActive = activityState.phaseId === phase.id;
+                const copy = phase.labels[locale];
+                return (
+                  <button
+                    key={phase.id}
+                    type="button"
+                    onClick={() => onSelectActivityPhase(phase.id)}
+                    aria-pressed={isActive}
+                    data-activity-phase={phase.id}
+                    className={`vm-living-phase-btn ${isActive ? "vm-living-phase-btn-active" : ""}`}
+                    data-phase-accent={phase.id}
+                  >
+                    <span className="vm-living-step">{phase.stepCode}</span>
+                    <span>{copy.title}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={onToggleActivityAutoCycle}
+              aria-pressed={activityState.autoCycle}
+              className={`vm-living-auto-btn ${activityState.autoCycle ? "vm-living-auto-btn-on" : ""}`}
+              data-testid="btn-living-autocycle"
+            >
+              <RefreshCw size={10} />
+              <span>{activityState.autoCycle ? t.livingAutoOn : t.livingAutoOff}</span>
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );

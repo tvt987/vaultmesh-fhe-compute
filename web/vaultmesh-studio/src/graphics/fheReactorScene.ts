@@ -1,6 +1,11 @@
 import * as THREE from "three";
 import type { AluGateId, CameraPreset, FheScheme, RingDegree } from "../engine/types";
 import {
+  createInitialFheActivityState,
+  sampleFheChoreography,
+  type FheActivityDirectorState
+} from "../engines/fheActivityDirector";
+import {
   createBrushedMetalPbr,
   createCopperPcbPbr,
   createFheNoiseFluidMaterial,
@@ -14,6 +19,7 @@ import {
   dampVector3,
   DisposableRegistry,
   HoverCalloutManager,
+  LivingFheActorsAssembly,
   normalizeWorldBoxUvs,
   ObsidianLabPMREM,
   updateSectionCutawayUniforms,
@@ -36,6 +42,7 @@ export interface FheReactorSceneState {
   atmosphere: ChamberAtmospherePreset;
   cutawayEnabled: boolean;
   activeGate: AluGateId;
+  activityState?: FheActivityDirectorState;
 }
 
 export interface FheReactorPickAction {
@@ -47,7 +54,7 @@ export interface FheReactorPickAction {
 export const CAMERA_PRESET_VIEWS: Readonly<
   Record<CameraPreset, { pos: readonly [number, number, number]; look: readonly [number, number, number] }>
 > = {
-  HERO: { pos: [0.65, 2.85, 8.95], look: [0, 0.35, 0] },
+  HERO: { pos: [0.35, 2.55, 11.15], look: [-0.82, 0.24, 0.05] },
   NOISE_MACRO: { pos: [3.35, 2.55, 4.45], look: [0, 0.85, 0] },
   ALU_CIRCUIT: { pos: [6.85, 4.15, 5.75], look: [0, 0.15, 0] },
   TOP_RING: { pos: [0.08, 10.2, 2.35], look: [0, 0, 0] }
@@ -98,6 +105,8 @@ export class FheCryoReactorController {
   private readonly packetInstanced: THREE.InstancedMesh;
   private readonly circuitCurve: THREE.CatmullRomCurve3;
   private readonly pickTargets: THREE.Object3D[] = [];
+  private readonly livingActors: LivingFheActorsAssembly;
+  private readonly fallbackActivityState = createInitialFheActivityState();
 
   private readonly currentCamPos = new THREE.Vector3(...CAMERA_PRESET_VIEWS.HERO.pos);
   private readonly currentLookAt = new THREE.Vector3(...CAMERA_PRESET_VIEWS.HERO.look);
@@ -811,6 +820,14 @@ export class FheCryoReactorController {
     }
     this.scene.add(this.packetInstanced);
 
+    // ----------------------------------------------------------------------
+    // 9. Wave 18 Living World Actors: Privacy Cryptographer, Noise-Budget Console,
+    //    Violet-Gold Ciphertext Orbs, Bootstrap Laser Sweep & Zero-Exposure Crown
+    // ----------------------------------------------------------------------
+    this.livingActors = new LivingFheActorsAssembly(this.registry);
+    this.scene.add(this.livingActors.root);
+    this.pickTargets.push(...this.livingActors.pickTargets);
+
     this.applyAtmosphere(renderer, initialState.atmosphere);
     this.syncStateToScene(initialState, renderer);
   }
@@ -839,6 +856,10 @@ export class FheCryoReactorController {
 
   public triggerBootstrapSweep(): void {
     this.bootstrapSweepProgress = 0.0;
+  }
+
+  public setActivityState(next: FheActivityDirectorState): void {
+    this.state.activityState = next;
   }
 
   public resetOrbit(): void {
@@ -879,8 +900,11 @@ export class FheCryoReactorController {
     if (pickId === "reactor-core") {
       return { targetId: pickId, gateId: "CORE", action: "bootstrap" };
     }
-    if (pickId === "alu-bootstrap") {
+    if (pickId === "alu-bootstrap" || pickId === "noise-console") {
       return { targetId: pickId, gateId: "BOOTSTRAP", action: "bootstrap" };
+    }
+    if (pickId === "privacy-engineer") {
+      return { targetId: pickId, gateId: "CORE", action: "focusGate" };
     }
     if (pickId === "alu-mult" || pickId === "ring-lwe-0") {
       return { targetId: pickId, gateId: "MULT", action: "stepMult" };
@@ -906,6 +930,26 @@ export class FheCryoReactorController {
   private buildDynamicAnchor(pickId: string): CalloutAnchor | null {
     const s = this.state;
     const budgetStr = `${s.remainingBudgetBits.toFixed(1)}/${s.effectiveLog2Q.toFixed(0)}b`;
+
+    if (pickId === "privacy-engineer") {
+      return {
+        id: pickId,
+        worldPos: [-4.86, 0.65, 1.24],
+        title: "Privacy Cryptography Engineer",
+        subtitle: `Monitoring ${s.scheme} N=${s.ringDegreeN} noise budget & PBS bootstrapping`,
+        badge: "ZERO PLAINTEXT"
+      };
+    }
+
+    if (pickId === "noise-console") {
+      return {
+        id: pickId,
+        worldPos: [-3.94, -0.35, 0.78],
+        title: "Ciphertext Noise-Budget Console",
+        subtitle: `Budget ${budgetStr} · Click to fire TFHE/CKKS Bootstrap Scrub`,
+        badge: "CLICK BOOTSTRAP"
+      };
+    }
 
     if (pickId === "reactor-core") {
       return {
@@ -993,7 +1037,10 @@ export class FheCryoReactorController {
     const cutShaderOn = s.cutawayEnabled || this.currentCutHeight < 4.5;
     updateSectionCutawayUniforms(this.cutawayMat, this.currentCutHeight, cutShaderOn, [-0.52, -0.18, -0.835]);
 
-    // 3. Auto-Bootstrap vertical cyan-emerald laser wash
+    // 3. Auto-Bootstrap vertical cyan-emerald laser wash (manual pulse OR Living World Phase 3)
+    const activeActivity = s.activityState ?? this.fallbackActivityState;
+    const choreography = sampleFheChoreography(activeActivity, elapsedSec);
+
     if (this.bootstrapSweepProgress < 1.25) {
       if (dt > 0) {
         this.bootstrapSweepProgress += dt * 0.95;
@@ -1010,6 +1057,18 @@ export class FheCryoReactorController {
       this.fluidMat.uniforms.uBootstrapStrength.value = strength;
       this.quartzMat.uniforms.uBootstrapSweepY.value = sweepNorm;
       this.quartzMat.uniforms.uBootstrapStrength.value = strength;
+    } else if (choreography.scrubLaserActive) {
+      const sweepNorm = choreography.scrubLaserYNorm;
+      const strength = choreography.scrubLaserIntensity;
+      this.bootstrapRingGroup.position.y = TOWER_BASE_Y + 0.18 + sweepNorm * (TOWER_HEIGHT - 0.36);
+      const ringScale = 1.0 + strength * 0.12;
+      this.bootstrapRingGroup.scale.set(ringScale, 1 + strength * 0.45, ringScale);
+      this.bootstrapBarrierMat.uniforms.uOpacity.value = 0.42 + strength * 0.5;
+      this.bootstrapBarrierMat.uniforms.uPulseRadius.value = (1 - sweepNorm) * 2.1;
+      this.fluidMat.uniforms.uBootstrapSweepY.value = sweepNorm;
+      this.fluidMat.uniforms.uBootstrapStrength.value = strength * 0.92;
+      this.quartzMat.uniforms.uBootstrapSweepY.value = sweepNorm;
+      this.quartzMat.uniforms.uBootstrapStrength.value = strength * 0.92;
     } else {
       this.bootstrapRingGroup.position.y = TOWER_BASE_Y + TOWER_HEIGHT - 0.24;
       this.bootstrapRingGroup.scale.set(1, 1, 1);
@@ -1018,6 +1077,9 @@ export class FheCryoReactorController {
       this.quartzMat.uniforms.uBootstrapStrength.value = 0.0;
     }
     this.bootstrapBarrierMat.uniforms.uTime.value = elapsedSec;
+
+    // 3b. Update Wave 18 Living World Actors (zero per-frame allocations)
+    this.livingActors.update(dt, elapsedSec, choreography, this.currentNoiseRatio);
 
     // 4. Q/2 warning ring pulse + internal core crystal spine rotation
     const warnSpeed = s.overflowed ? 7.5 : 2.2;

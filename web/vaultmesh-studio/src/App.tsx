@@ -1,5 +1,6 @@
 import { lazy, startTransition, Suspense, useEffect, useMemo, useState } from "react";
 import {
+  BookOpen,
   Flame,
   Globe,
   Layers,
@@ -11,6 +12,14 @@ import {
 } from "lucide-react";
 import { analyzeNoiseBudget, SUPPORTED_RING_DEGREES } from "./engine/fheEngine";
 import type { AluGateId, CameraPreset, FheScheme, Locale, RingDegree } from "./engine/types";
+import {
+  createInitialFheActivityState,
+  getFheActivityPhase,
+  selectFheActivityPhase,
+  toggleFheAutoCycle,
+  type FheActivityDirectorState,
+  type FheActivityPhaseId
+} from "./engines/fheActivityDirector";
 import type { ChamberAtmospherePreset } from "./graphics/proceduralPmrem";
 import type { FheReactorPickAction } from "./graphics/fheReactorScene";
 import { TRANSLATIONS } from "./i18n/translations";
@@ -20,6 +29,8 @@ import type { WorkbenchSectionId } from "./workbench/DeepWorkbenchSuite";
 const NoiseTower3D = lazy(() => import("./components/NoiseTower3D"));
 const loadDeepWorkbenchSuite = () => import("./workbench/DeepWorkbenchSuite");
 const DeepWorkbenchSuite = lazy(loadDeepWorkbenchSuite);
+const loadProjectDocsDrawer = () => import("./components/ProjectDocsDrawer");
+const ProjectDocsDrawer = lazy(loadProjectDocsDrawer);
 
 const WORKBENCH_SECTIONS: readonly WorkbenchSectionId[] = ["noise", "blind", "bench", "security"];
 
@@ -39,12 +50,16 @@ export default function App() {
   const [atmosphere, setAtmosphere] = useState<ChamberAtmospherePreset>("amethyst-lab");
   const [cutawayEnabled, setCutawayEnabled] = useState<boolean>(false);
   const [activeGate, setActiveGate] = useState<AluGateId>("CORE");
+  const [activityState, setActivityState] = useState<FheActivityDirectorState>(() =>
+    createInitialFheActivityState("blind-encrypt", true)
+  );
 
   const [activeSection, setActiveSection] = useState<WorkbenchSectionId>("noise");
   const [workbenchReady, setWorkbenchReady] = useState<boolean>(false);
   const [simPaused, setSimPaused] = useState<boolean>(false);
   const [cameraResetSeq, setCameraResetSeq] = useState<number>(0);
   const [showShortcuts, setShowShortcuts] = useState<boolean>(false);
+  const [docsOpen, setDocsOpen] = useState<boolean>(false);
 
   // Rule 5 & Wave 14 Anti-Lag: Defer below-the-fold workbench-deep chunk with startTransition
   // and 280ms post-scroll settle so active wheel bursts never collide with chunk mounting
@@ -66,6 +81,7 @@ export default function App() {
       settleTimerId = window.setTimeout(() => {
         settleTimerId = null;
         void loadDeepWorkbenchSuite();
+        void loadProjectDocsDrawer();
         mountDeferred();
       }, 280);
     };
@@ -77,6 +93,7 @@ export default function App() {
       timerId = window.setTimeout(() => {
         timerId = null;
         void loadDeepWorkbenchSuite();
+        void loadProjectDocsDrawer();
         const remain = scrollingUntilMs - performance.now();
         if (remain > 0) {
           if (settleTimerId !== null) window.clearTimeout(settleTimerId);
@@ -99,6 +116,7 @@ export default function App() {
   }, [workbenchReady]);
 
   useEffect(() => {
+    if (docsOpen) return;
     const onKeyDown = (ev: KeyboardEvent) => {
       const action = resolveStudioShortcut(ev, WORKBENCH_SECTIONS.length);
       if (!action) return;
@@ -122,7 +140,7 @@ export default function App() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [docsOpen]);
 
   const t = TRANSLATIONS[locale];
 
@@ -166,6 +184,22 @@ export default function App() {
     setExtraAdds(0);
     setActiveGate("BOOTSTRAP");
     setBootstrapPulse((p) => p + 1);
+    setActivityState((prev) => selectFheActivityPhase(prev, "bootstrap-scrub"));
+  };
+
+  const handleSelectActivityPhase = (phaseId: FheActivityPhaseId) => {
+    const spec = getFheActivityPhase(phaseId);
+    setActivityState((prev) => selectFheActivityPhase(prev, phaseId));
+    setActiveGate(spec.recommendedGate);
+    if (phaseId === "bootstrap-scrub") {
+      setEnableBootstrapping(true);
+      setExtraAdds(0);
+      setBootstrapPulse((p) => p + 1);
+    }
+  };
+
+  const handleToggleActivityAutoCycle = () => {
+    setActivityState((prev) => toggleFheAutoCycle(prev));
   };
 
   const handleStepMult = () => {
@@ -207,6 +241,7 @@ export default function App() {
     setActiveGate("CORE");
     setCameraPreset("HERO");
     setCameraResetSeq((n) => n + 1);
+    setActivityState(createInitialFheActivityState("blind-encrypt", true));
   };
 
   const handleScenePick = (pick: FheReactorPickAction) => {
@@ -262,6 +297,21 @@ export default function App() {
           </button>
           <button
             type="button"
+            className={`vm-header-btn vm-docs-launcher-btn ${docsOpen ? "vm-docs-launcher-active" : ""}`}
+            onMouseEnter={() => void loadProjectDocsDrawer()}
+            onFocus={() => void loadProjectDocsDrawer()}
+            onClick={() => {
+              setShowShortcuts(false);
+              setDocsOpen(true);
+            }}
+            aria-haspopup="dialog"
+            aria-expanded={docsOpen}
+            data-testid="project-docs-launcher"
+          >
+            <BookOpen size={12} /> {t.docsLauncherBtn}
+          </button>
+          <button
+            type="button"
             className={`vm-shortcut-btn ${showShortcuts ? "vm-shortcut-btn-active" : ""}`}
             aria-expanded={showShortcuts}
             aria-label={t.shortcutsTitle}
@@ -286,6 +336,7 @@ export default function App() {
           <div className="vm-hero-viewport-col">
             <Suspense fallback={<div className="vm-stage-skeleton">{t.loadingModule}</div>}>
               <NoiseTower3D
+                locale={locale}
                 scheme={scheme}
                 ringDegreeN={ringDegreeN}
                 targetDepth={targetDepth}
@@ -310,6 +361,10 @@ export default function App() {
                 }}
                 activeGate={activeGate}
                 onScenePick={handleScenePick}
+                activityState={activityState}
+                onSelectActivityPhase={handleSelectActivityPhase}
+                onToggleActivityAutoCycle={handleToggleActivityAutoCycle}
+                onSyncActivityState={setActivityState}
                 paused={simPaused}
                 onTogglePause={() => setSimPaused((v) => !v)}
                 resetSignal={cameraResetSeq}
@@ -555,6 +610,16 @@ export default function App() {
             </li>
           </ul>
         </aside>
+      )}
+      {docsOpen && (
+        <Suspense fallback={null}>
+          <ProjectDocsDrawer
+            open={docsOpen}
+            onClose={() => setDocsOpen(false)}
+            locale={locale}
+            t={t}
+          />
+        </Suspense>
       )}
     </div>
   );
