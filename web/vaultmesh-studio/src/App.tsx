@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, startTransition, Suspense, useEffect, useMemo, useState } from "react";
 import {
   Flame,
   Globe,
@@ -18,7 +18,8 @@ import { resolveStudioShortcut } from "./utils/studioMotion";
 import type { WorkbenchSectionId } from "./workbench/DeepWorkbenchSuite";
 
 const NoiseTower3D = lazy(() => import("./components/NoiseTower3D"));
-const DeepWorkbenchSuite = lazy(() => import("./workbench/DeepWorkbenchSuite"));
+const loadDeepWorkbenchSuite = () => import("./workbench/DeepWorkbenchSuite");
+const DeepWorkbenchSuite = lazy(loadDeepWorkbenchSuite);
 
 const WORKBENCH_SECTIONS: readonly WorkbenchSectionId[] = ["noise", "blind", "bench", "security"];
 
@@ -45,19 +46,57 @@ export default function App() {
   const [cameraResetSeq, setCameraResetSeq] = useState<number>(0);
   const [showShortcuts, setShowShortcuts] = useState<boolean>(false);
 
-  // Rule 5: Defer below-the-fold workbench-deep chunk until after initial hero paint
+  // Rule 5 & Wave 14 Anti-Lag: Defer below-the-fold workbench-deep chunk with startTransition
+  // and 280ms post-scroll settle so active wheel bursts never collide with chunk mounting
   useEffect(() => {
+    if (workbenchReady) return;
     let timerId: number | null = null;
+    let settleTimerId: number | null = null;
+    let scrollingUntilMs = 0;
+
+    const mountDeferred = () => {
+      startTransition(() => {
+        setWorkbenchReady(true);
+      });
+    };
+
+    const scheduleAfterSettle = () => {
+      scrollingUntilMs = performance.now() + 280;
+      if (settleTimerId !== null) window.clearTimeout(settleTimerId);
+      settleTimerId = window.setTimeout(() => {
+        settleTimerId = null;
+        void loadDeepWorkbenchSuite();
+        mountDeferred();
+      }, 280);
+    };
+
+    window.addEventListener("scroll", scheduleAfterSettle, { passive: true });
+    window.addEventListener("wheel", scheduleAfterSettle, { passive: true });
+
     const rafId = window.requestAnimationFrame(() => {
       timerId = window.setTimeout(() => {
-        setWorkbenchReady(true);
-      }, 240);
+        timerId = null;
+        void loadDeepWorkbenchSuite();
+        const remain = scrollingUntilMs - performance.now();
+        if (remain > 0) {
+          if (settleTimerId !== null) window.clearTimeout(settleTimerId);
+          settleTimerId = window.setTimeout(() => {
+            settleTimerId = null;
+            mountDeferred();
+          }, Math.ceil(remain));
+        } else {
+          mountDeferred();
+        }
+      }, 320);
     });
     return () => {
       window.cancelAnimationFrame(rafId);
       if (timerId !== null) window.clearTimeout(timerId);
+      if (settleTimerId !== null) window.clearTimeout(settleTimerId);
+      window.removeEventListener("scroll", scheduleAfterSettle);
+      window.removeEventListener("wheel", scheduleAfterSettle);
     };
-  }, []);
+  }, [workbenchReady]);
 
   useEffect(() => {
     const onKeyDown = (ev: KeyboardEvent) => {

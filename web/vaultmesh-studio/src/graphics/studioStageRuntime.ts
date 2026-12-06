@@ -411,6 +411,7 @@ export class StudioStageRuntime {
   private isDisposed = false;
   private pendingSync: WebGLSync | null = null;
   private pendingSyncCreatedMs = 0;
+  private scrollingUntilMs = 0;
   private resizeObserver: ResizeObserver | null = null;
   private intersectionObserver: IntersectionObserver | null = null;
   private reducedMotionQuery: MediaQueryList | null = null;
@@ -448,7 +449,11 @@ export class StudioStageRuntime {
     this.renderer.shadowMap.type =
       this.activeTier === "high-gpu" ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
     // Rule 10: Cache shadow map on balanced-swiftshader (re-baked only on invalidateShadows())
-    this.renderer.shadowMap.autoUpdate = this.activeTier === "high-gpu";
+    if (this.activeTier === "high-gpu") {
+      this.renderer.shadowMap.autoUpdate = true;
+    } else {
+      this.renderer.shadowMap.autoUpdate = false;
+    }
     this.renderer.shadowMap.needsUpdate = true;
 
     const canvas = this.renderer.domElement;
@@ -505,6 +510,27 @@ export class StudioStageRuntime {
     if (this.isDisposed) return;
     this.frameCallback = onFrame;
     this.lastTimestampMs = performance.now();
+    // On software SwiftShader, replace 4x trilinear anisotropic sampling with fast bilinear mip sampling
+    // (real hardware high-gpu keeps full anisotropy=4 + LinearMipmapLinearFilter untouched).
+    if (this.activeTier === "balanced-swiftshader") {
+      this.scene.traverse((obj) => {
+        if (!(obj instanceof THREE.Mesh)) return;
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        for (const mat of mats) {
+          if (!mat) continue;
+          const rec = mat as unknown as Record<string, unknown>;
+          for (const slot of ["map", "normalMap", "roughnessMap", "metalnessMap", "bumpMap", "emissiveMap", "aoMap"]) {
+            const tex = rec[slot];
+            if (tex instanceof THREE.Texture && (tex.anisotropy > 1 || tex.minFilter === THREE.LinearMipmapLinearFilter)) {
+              tex.anisotropy = 1;
+              tex.minFilter = THREE.LinearMipmapNearestFilter;
+              tex.needsUpdate = true;
+            }
+          }
+        }
+      });
+    }
+    this.renderer.compile(this.scene, this.camera);
     this.renderSingleFrame(0);
     this.syncLoopState();
   }
@@ -601,20 +627,20 @@ export class StudioStageRuntime {
     gl2.flush();
   }
 
-  private isFenceReady(): boolean {
+  private isFenceReady(nowMs = performance.now()): boolean {
     if (this.pendingSync === null) return true;
     const gl2 = this.getWebGl2Context();
-    if (!gl2) {
+    if (!gl2 || typeof gl2.clientWaitSync !== "function") {
       this.pendingSync = null;
       return true;
     }
-    const status = gl2.getSyncParameter(this.pendingSync, gl2.SYNC_STATUS);
-    if (status === gl2.SIGNALED || performance.now() - this.pendingSyncCreatedMs > 450) {
-      gl2.deleteSync(this.pendingSync);
-      this.pendingSync = null;
-      return true;
+    const status = gl2.clientWaitSync(this.pendingSync, 0, 0);
+    if (status === gl2.TIMEOUT_EXPIRED && nowMs - this.pendingSyncCreatedMs <= 180) {
+      return false;
     }
-    return false;
+    gl2.deleteSync(this.pendingSync);
+    this.pendingSync = null;
+    return true;
   }
 
   private shouldAnimate(): boolean {
@@ -653,27 +679,34 @@ export class StudioStageRuntime {
     }
   }
 
-  private scheduleNextTick(): void {
+  private scheduleNextTick(overrideDelayMs?: number): void {
     if (!this.shouldAnimate()) return;
-    if (this.activeTier === "balanced-swiftshader") {
-      // Rule 11: Yield cleanly via setTimeout between paced SW frames so Chromium compositor stays idle
-      if (this.swTimerId === null) {
-        this.swTimerId = window.setTimeout(() => {
-          this.swTimerId = null;
-          if (!this.shouldAnimate()) return;
-          if (!this.isFenceReady()) {
-            this.swTimerId = window.setTimeout(() => {
-              this.swTimerId = null;
-              if (this.shouldAnimate()) {
-                this.rafId = requestAnimationFrame(this.tick);
-              }
-            }, 24);
-            return;
-          }
+    if (this.rafId !== null || this.swTimerId !== null) return;
+
+    if (overrideDelayMs !== undefined && overrideDelayMs > 0 && typeof window !== "undefined") {
+      this.swTimerId = window.setTimeout(() => {
+        this.swTimerId = null;
+        if (this.shouldAnimate() && this.rafId === null) {
           this.rafId = requestAnimationFrame(this.tick);
-        }, this.swiftshaderMinFrameIntervalMs);
-      }
-    } else if (this.rafId === null) {
+        }
+      }, overrideDelayMs);
+      return;
+    }
+
+    if (this.activeTier === "balanced-swiftshader" && typeof window !== "undefined") {
+      // Wave 14 Anti-Lag: Real setTimeout(>=125ms) quiet gap post-warmup (zero empty 60Hz rAF spin)
+      // Space warmup frames cleanly (90ms) so software GPU queue stays shallow before idle/scroll
+      const waitMs =
+        this.renderedFrames < 5
+          ? 90
+          : Math.max(125, this.swiftshaderMinFrameIntervalMs);
+      this.swTimerId = window.setTimeout(() => {
+        this.swTimerId = null;
+        if (this.shouldAnimate() && this.rafId === null) {
+          this.rafId = requestAnimationFrame(this.tick);
+        }
+      }, waitMs);
+    } else {
       this.rafId = requestAnimationFrame(this.tick);
     }
   }
@@ -681,6 +714,23 @@ export class StudioStageRuntime {
   private readonly tick = (nowMs: number): void => {
     this.rafId = null;
     if (!this.shouldAnimate()) return;
+
+    // Wave 14 Anti-Lag: 240ms scroll-burst GPU yield skips renderer.render() during active wheel/scroll
+    if (this.renderedFrames >= 2 && nowMs < this.scrollingUntilMs) {
+      this.lastTimestampMs = nowMs;
+      this.scheduleNextTick(Math.max(48, Math.ceil(this.scrollingUntilMs - nowMs) + 12));
+      return;
+    }
+
+    // Wave 14 Anti-Lag: non-blocking WebGL2 fenceSync skips renderer.render() while TIMEOUT_EXPIRED (180ms expiry)
+    if (this.renderedFrames >= 2 && !this.isFenceReady(nowMs)) {
+      this.scheduleNextTick(
+        this.activeTier === "balanced-swiftshader"
+          ? Math.max(125, this.swiftshaderMinFrameIntervalMs)
+          : undefined
+      );
+      return;
+    }
 
     const rawDtMs = nowMs - this.lastTimestampMs;
     this.lastTimestampMs = nowMs;
@@ -693,9 +743,7 @@ export class StudioStageRuntime {
     this.renderer.render(this.scene, this.camera);
     const cpuMs = Math.max(0.1, performance.now() - renderStart);
 
-    if (this.activeTier === "balanced-swiftshader") {
-      this.insertWebGl2FenceSync();
-    }
+    this.insertWebGl2FenceSync();
 
     this.renderedFrames += 1;
     // Skip first 4 shader/PMREM warmup frames + cutaway/atmosphere shader transition frames
@@ -723,6 +771,14 @@ export class StudioStageRuntime {
     this.scheduleNextTick();
   };
 
+  private readonly handleScrollBurst = (): void => {
+    this.scrollingUntilMs = performance.now() + 240;
+    if (this.renderedFrames >= 2 && (this.rafId !== null || this.swTimerId !== null)) {
+      this.cancelPendingSchedule();
+      this.scheduleNextTick(252);
+    }
+  };
+
   private readonly handleVisibilityChange = (): void => {
     if (typeof document === "undefined") return;
     this.isDocumentHidden = document.hidden;
@@ -738,6 +794,11 @@ export class StudioStageRuntime {
     if (typeof document !== "undefined") {
       this.isDocumentHidden = document.hidden;
       document.addEventListener("visibilitychange", this.handleVisibilityChange);
+    }
+
+    if (typeof window !== "undefined") {
+      window.addEventListener("wheel", this.handleScrollBurst, { passive: true });
+      window.addEventListener("scroll", this.handleScrollBurst, { passive: true });
     }
 
     if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
@@ -780,6 +841,10 @@ export class StudioStageRuntime {
 
     if (typeof document !== "undefined") {
       document.removeEventListener("visibilitychange", this.handleVisibilityChange);
+    }
+    if (typeof window !== "undefined") {
+      window.removeEventListener("wheel", this.handleScrollBurst);
+      window.removeEventListener("scroll", this.handleScrollBurst);
     }
     this.reducedMotionQuery?.removeEventListener("change", this.handleReducedMotionChange);
     this.reducedMotionQuery = null;

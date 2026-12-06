@@ -189,8 +189,8 @@ export default function NoiseTower3D({
         camera,
         hasRaycast: true,
         heroSightlineTarget: { center: [0, 0.25, 0], radius: 1.25 },
-        swiftshaderMinFrameIntervalMs: 190,
-        swiftshaderMaxDpr: 1.0,
+        swiftshaderMinFrameIntervalMs: 135,
+        swiftshaderMaxDpr: 0.72,
         pausedLabel: () => labelsRef.current.paused,
         reducedLabel: () => labelsRef.current.reduced,
         onHudTelemetry: (fpsText, state) => {
@@ -432,7 +432,7 @@ export default function NoiseTower3D({
         <span ref={calloutSubRef} className="vm-callout-sub" />
       </div>
 
-      {/* Top HUD Overlay (Zero backdrop-blur — Rule 11 compliant!) */}
+      {/* Top HUD Overlay (Zero glass blur — Rule 11 compliant!) */}
       <div className="vm-stage-hud-top">
         <div className="vm-stage-cameras" role="group" aria-label="Camera Presets">
           {(
