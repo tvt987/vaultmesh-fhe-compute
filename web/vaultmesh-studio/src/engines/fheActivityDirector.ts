@@ -6,11 +6,11 @@ export type FheActivityPhaseId =
   | "bootstrap-scrub"
   | "zero-exposure";
 
-export type EngineerPostureMode =
+export type CryoTurretMode =
   | "encrypt-dispatch"
-  | "monitor-compute"
-  | "trigger-bootstrap"
-  | "verify-seal";
+  | "track-homomorphic"
+  | "laser-bootstrap"
+  | "seal-verify";
 
 export interface FheActivityPhaseSpec {
   readonly id: FheActivityPhaseId;
@@ -19,7 +19,7 @@ export interface FheActivityPhaseSpec {
   readonly durationSec: number;
   readonly accentHex: string;
   readonly recommendedGate: AluGateId;
-  readonly posture: EngineerPostureMode;
+  readonly turretMode: CryoTurretMode;
   readonly labels: Readonly<
     Record<
       Locale,
@@ -41,18 +41,18 @@ export const FHE_ACTIVITY_PHASES: readonly FheActivityPhaseSpec[] = [
     durationSec: 7.5,
     accentHex: "#c084fc",
     recommendedGate: "ADD",
-    posture: "encrypt-dispatch",
+    turretMode: "encrypt-dispatch",
     labels: {
       en: {
         title: "Blind Encrypt",
         shortTitle: "Blind Encrypt",
-        detail: "Violet-gold ciphertexts launch into cryo core",
+        detail: "Shuttle & scrubber pods launch violet-gold ciphertexts",
         badge: "CLIENT ENC"
       },
       vi: {
         title: "Mã Hóa Dữ Liệu Mù",
         shortTitle: "Mã Hóa Mù",
-        detail: "Bản mã tím-vàng bay từ bảng điều khiển vào lõi",
+        detail: "Tàu con thoi & vệ tinh phóng bản mã tím-vàng vào lõi",
         badge: "MÃ HÓA ĐẦU CUỐI"
       }
     }
@@ -64,18 +64,18 @@ export const FHE_ACTIVITY_PHASES: readonly FheActivityPhaseSpec[] = [
     durationSec: 8.0,
     accentHex: "#f59e0b",
     recommendedGate: "MULT",
-    posture: "monitor-compute",
+    turretMode: "track-homomorphic",
     labels: {
       en: {
         title: "Homomorphic Op",
         shortTitle: "Homomorphic Op",
-        detail: "Ciphertexts fuse in golden ALU rings blindly",
+        detail: "Cryo turrets track ciphertexts fusing in golden ALU rings",
         badge: "BLIND MULT"
       },
       vi: {
         title: "Tính Toán Trên Bản Mã",
         shortTitle: "Tính Bản Mã",
-        detail: "Bản mã hòa trộn trong vòng tính toán vàng",
+        detail: "Tháp laser bám quỹ đạo bản mã hòa trộn trong vòng vàng",
         badge: "NHÂN ĐỒNG CẤU"
       }
     }
@@ -87,18 +87,18 @@ export const FHE_ACTIVITY_PHASES: readonly FheActivityPhaseSpec[] = [
     durationSec: 7.5,
     accentHex: "#22d3ee",
     recommendedGate: "BOOTSTRAP",
-    posture: "trigger-bootstrap",
+    turretMode: "laser-bootstrap",
     labels: {
       en: {
         title: "Bootstrap Scrub",
         shortTitle: "Bootstrap Scrub",
-        detail: "Cyan PBS laser sweeps tower back to emerald",
+        detail: "Twin cryo-laser arms fire emerald-cyan PBS scrubbing beams",
         badge: "PBS REFRESH"
       },
       vi: {
         title: "Tái Tạo Ngân Sách Nhiễu",
         shortTitle: "Tái Tạo Nhiễu",
-        detail: "Tia laser PBS xanh lơ quét sạch nhiễu về xanh ngọc",
+        detail: "Cặp tay laser lạnh bắn tia PBS xanh ngọc quét sạch nhiễu",
         badge: "LÀM MỚI PBS"
       }
     }
@@ -110,18 +110,18 @@ export const FHE_ACTIVITY_PHASES: readonly FheActivityPhaseSpec[] = [
     durationSec: 7.5,
     accentHex: "#34d399",
     recommendedGate: "CORE",
-    posture: "verify-seal",
+    turretMode: "seal-verify",
     labels: {
       en: {
         title: "Zero-Exposure",
         shortTitle: "Zero-Exposure",
-        detail: "Emerald seal crowns reactor — 0B plaintext",
+        detail: "Emerald seal crowns core — shuttle docks 0B plaintext",
         badge: "0B PLAINTEXT"
       },
       vi: {
         title: "Bảo Mật Toàn Trình 100%",
         shortTitle: "Bảo Mật 100%",
-        detail: "Ấn xanh ngọc phủ đỉnh lõi — 0 byte bản rõ",
+        detail: "Ấn xanh ngọc phủ lõi — tàu con thoi hồi bến 0B bản rõ",
         badge: "0 BYTE BẢN RÕ"
       }
     }
@@ -139,7 +139,11 @@ export interface FheActivityDirectorState {
 export interface FheChoreographySample {
   readonly phaseId: FheActivityPhaseId;
   readonly phaseProgress: number;
-  readonly posture: EngineerPostureMode;
+  readonly turretMode: CryoTurretMode;
+  readonly laserBeamIntensity: number;
+  readonly scrubberOrbitSpeed: number;
+  readonly containmentRingPulse: number;
+  readonly shuttleProgress: number;
   readonly orbLaunchIntensity: number;
   readonly orbReturnIntensity: number;
   readonly fusionRingIntensity: number;
@@ -247,10 +251,15 @@ export function sampleFheChoreography(
   );
 
   if (state.phaseId === "blind-encrypt") {
+    const shuttleOsc = 0.22 + 0.52 * (0.5 + 0.5 * Math.sin(safeElapsed * 0.85 - 0.5));
     return {
       phaseId: state.phaseId,
       phaseProgress,
-      posture: "encrypt-dispatch",
+      turretMode: "encrypt-dispatch",
+      laserBeamIntensity: 0.42 + 0.14 * Math.sin(safeElapsed * 3.2),
+      scrubberOrbitSpeed: 0.72,
+      containmentRingPulse: 0.82 + 0.18 * Math.sin(safeElapsed * 3.6),
+      shuttleProgress: clamp01(shuttleOsc),
       orbLaunchIntensity: 1.0,
       orbReturnIntensity: 0.08,
       fusionRingIntensity: 0.28,
@@ -269,7 +278,11 @@ export function sampleFheChoreography(
     return {
       phaseId: state.phaseId,
       phaseProgress,
-      posture: "monitor-compute",
+      turretMode: "track-homomorphic",
+      laserBeamIntensity: 0.56 + 0.16 * Math.sin(safeElapsed * 4.0),
+      scrubberOrbitSpeed: 1.25,
+      containmentRingPulse: 0.9 + 0.1 * Math.sin(safeElapsed * 4.8),
+      shuttleProgress: 0.68,
       orbLaunchIntensity: 0.52,
       orbReturnIntensity: 0.1,
       fusionRingIntensity: 1.0,
@@ -292,7 +305,11 @@ export function sampleFheChoreography(
     return {
       phaseId: state.phaseId,
       phaseProgress,
-      posture: "trigger-bootstrap",
+      turretMode: "laser-bootstrap",
+      laserBeamIntensity: 0.94 + 0.06 * scrubWave,
+      scrubberOrbitSpeed: 1.55,
+      containmentRingPulse: 1.0,
+      shuttleProgress: 0.54,
       orbLaunchIntensity: 0.34,
       orbReturnIntensity: 0.28,
       fusionRingIntensity: 0.48,
@@ -307,10 +324,15 @@ export function sampleFheChoreography(
   }
 
   // "zero-exposure"
+  const returnOsc = 0.32 + 0.54 * (0.5 + 0.5 * Math.sin(safeElapsed * 0.75 + 0.4));
   return {
     phaseId: "zero-exposure",
     phaseProgress,
-    posture: "verify-seal",
+    turretMode: "seal-verify",
+    laserBeamIntensity: 0.44 + 0.12 * Math.sin(safeElapsed * 2.4),
+    scrubberOrbitSpeed: 0.62,
+    containmentRingPulse: 0.76 + 0.2 * Math.sin(safeElapsed * 2.6),
+    shuttleProgress: clamp01(returnOsc),
     orbLaunchIntensity: 0.16,
     orbReturnIntensity: 1.0,
     fusionRingIntensity: 0.34,

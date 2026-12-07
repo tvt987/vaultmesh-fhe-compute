@@ -60,7 +60,7 @@ export interface FheReactorPickAction {
 export const CAMERA_PRESET_VIEWS: Readonly<
   Record<CameraPreset, { pos: readonly [number, number, number]; look: readonly [number, number, number] }>
 > = {
-  HERO: { pos: [0.35, 2.55, 11.15], look: [-0.82, 0.24, 0.05] },
+  HERO: { pos: [0.22, 2.62, 11.45], look: [-0.38, 0.22, 0.05] },
   NOISE_MACRO: { pos: [3.35, 2.55, 4.45], look: [0, 0.85, 0] },
   ALU_CIRCUIT: { pos: [6.85, 4.15, 5.75], look: [0, 0.15, 0] },
   TOP_RING: { pos: [0.08, 10.2, 2.35], look: [0, 0, 0] }
@@ -829,8 +829,9 @@ export class FheCryoReactorController {
     this.scene.add(this.packetInstanced);
 
     // ----------------------------------------------------------------------
-    // 9. Wave 18 Living World Actors: Privacy Cryptographer, Noise-Budget Console,
-    //    Violet-Gold Ciphertext Orbs, Bootstrap Laser Sweep & Zero-Exposure Crown
+    // 9. Wave 21C Context-Authentic Non-Human Actors: Twin Articulated Cryo-Laser
+    //    Bootstrapping Emitter Arms, Orbiting Noise-Scrubber Micro-Satellites,
+    //    Ciphertext Transport Shuttle, Noise-Budget Monolith & Zero-Exposure Crown
     // ----------------------------------------------------------------------
     this.livingActors = new LivingFheActorsAssembly(this.registry);
     this.scene.add(this.livingActors.root);
@@ -919,11 +920,19 @@ export class FheCryoReactorController {
     if (pickId === "reactor-core") {
       return { targetId: pickId, gateId: "CORE", action: "bootstrap" };
     }
-    if (pickId === "alu-bootstrap" || pickId === "noise-console") {
+    if (
+      pickId === "alu-bootstrap" ||
+      pickId === "noise-console" ||
+      pickId === "cryo-laser-alpha" ||
+      pickId === "cryo-laser-beta"
+    ) {
       return { targetId: pickId, gateId: "BOOTSTRAP", action: "bootstrap" };
     }
-    if (pickId === "privacy-engineer") {
+    if (pickId === "scrubber-satellite") {
       return { targetId: pickId, gateId: "CORE", action: "focusGate" };
+    }
+    if (pickId === "ciphertext-shuttle") {
+      return { targetId: pickId, gateId: "ADD", action: "stepAdd" };
     }
     if (pickId === "alu-mult" || pickId === "ring-lwe-0") {
       return { targetId: pickId, gateId: "MULT", action: "stepMult" };
@@ -950,21 +959,42 @@ export class FheCryoReactorController {
     const s = this.state;
     const budgetStr = `${s.remainingBudgetBits.toFixed(1)}/${s.effectiveLog2Q.toFixed(0)}b`;
 
-    if (pickId === "privacy-engineer") {
+    if (pickId === "cryo-laser-alpha" || pickId === "cryo-laser-beta") {
+      const isAlpha = pickId === "cryo-laser-alpha";
       return {
         id: pickId,
-        worldPos: [-4.86, 0.65, 1.24],
-        title: "Privacy Cryptography Engineer",
-        subtitle: `Monitoring ${s.scheme} N=${s.ringDegreeN} noise budget & PBS bootstrapping`,
+        worldPos: isAlpha ? [-4.98, 0.25, 1.32] : [4.38, 0.25, -0.22],
+        title: isAlpha ? "Cryo-Laser Emitter Arm Alpha" : "Cryo-Laser Emitter Arm Beta",
+        subtitle: `Multi-axis ${s.scheme} PBS bootstrapping turret · Click to fire laser scrub`,
+        badge: "OPTICAL PBS"
+      };
+    }
+
+    if (pickId === "scrubber-satellite") {
+      return {
+        id: pickId,
+        worldPos: [2.85, 0.85, 1.85],
+        title: "Noise-Scrubber Micro-Satellite",
+        subtitle: `Autonomous containment pod orbiting Z_q[X]/(X^${s.ringDegreeN}+1) rings`,
         badge: "ZERO PLAINTEXT"
+      };
+    }
+
+    if (pickId === "ciphertext-shuttle") {
+      return {
+        id: pickId,
+        worldPos: [-2.15, 0.65, 0.68],
+        title: "Ciphertext Transport Shuttle",
+        subtitle: `Magnetic-cradle courier escorting sealed ${s.scheme} payloads · Click +1 Add`,
+        badge: "SEALED TRANSIT"
       };
     }
 
     if (pickId === "noise-console") {
       return {
         id: pickId,
-        worldPos: [-3.94, -0.35, 0.78],
-        title: "Ciphertext Noise-Budget Console",
+        worldPos: [-3.84, -0.35, 0.72],
+        title: "Ciphertext Noise-Budget Monolith",
         subtitle: `Budget ${budgetStr} · Click to fire TFHE/CKKS Bootstrap Scrub`,
         badge: "CLICK BOOTSTRAP"
       };

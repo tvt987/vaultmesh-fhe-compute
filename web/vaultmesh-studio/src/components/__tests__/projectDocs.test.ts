@@ -32,7 +32,8 @@ describe("Wave 18 Standalone Project Documentation Dossier & Pure JSX Markdown P
 
     expect(overview.content).toContain("Ring-LWE");
     expect(overview.content).toContain("serverSawPlaintext");
-    expect(overview.content).toContain("Privacy Cryptography Engineer");
+    expect(overview.content).toContain("Cryo-Laser Bootstrapping Emitter Arms");
+    expect(overview.content).not.toContain("Privacy Cryptography Engineer");
     expect(overview.content).toContain("0.5 + 0.197z - 0.004z^3");
 
     expect(userGuide.content).toContain("Blind Encrypt");

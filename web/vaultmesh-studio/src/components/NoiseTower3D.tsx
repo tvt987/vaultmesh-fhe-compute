@@ -522,8 +522,8 @@ export default function NoiseTower3D({
       return;
     }
     const pose = controllerRef.current?.getCameraPose() ?? {
-      pos: [0.35, 2.55, 11.15] as const,
-      look: [-0.82, 0.24, 0.05] as const
+      pos: [0.22, 2.62, 11.45] as const,
+      look: [-0.38, 0.22, 0.05] as const
     };
     const started = startFheGuidedTour(pose.pos, pose.look, 0);
     tourRef.current = started;

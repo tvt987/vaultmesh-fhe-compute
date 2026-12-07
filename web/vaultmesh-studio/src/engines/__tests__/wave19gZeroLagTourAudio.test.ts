@@ -243,10 +243,13 @@ describe("Wave 19G — Zero-Lag Bundle Hygiene, Shadow Clamping, Lazy Bloom, Gui
 
   it("computes C2 smoothstep spherical camera glides across all 4 bilingual FHE tour stops without clipping core", () => {
     expect(FHE_GUIDED_TOUR_STOPS).toHaveLength(4);
+    expect(FHE_GUIDED_TOUR_STOPS[0].id).toBe("cryo-laser-console");
     const emojiPattern = /\p{Extended_Pictographic}/u;
     for (const stop of FHE_GUIDED_TOUR_STOPS) {
       expect(emojiPattern.test(stop.labels.en.title)).toBe(false);
       expect(emojiPattern.test(stop.labels.vi.title)).toBe(false);
+      expect(stop.labels.en.title).not.toMatch(/architect|engineer/i);
+      expect(stop.labels.vi.title).not.toMatch(/kỹ sư/i);
       expect(stop.glideDurationSec).toBeGreaterThan(0.5);
       expect(stop.dwellDurationSec).toBeGreaterThan(2.0);
     }

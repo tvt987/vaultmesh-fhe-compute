@@ -18,10 +18,10 @@ The studio flows cleanly from top to bottom: the **Masthead Header** provides bi
 
 ### 2.1 Camera, Phóng Thu & Chế Độ Mặt Cắt / Camera, Zoom & Cutaway
 - **4 góc máy cài sẵn (`Camera Presets`):**
-  - `Reactor` (`HERO`): Toàn cảnh trụ lõi thạch anh, kỹ sư mật mã và bàn điều khiển nhiễu ở vị trí `pos = [0.35, 2.55, 11.15]`.
+  - `Reactor` (`HERO`): Toàn cảnh trụ lõi thạch anh, cặp tay laser lạnh đồng-vàng và bệ giám sát dư địa nhiễu ở vị trí `pos = [0.22, 2.62, 11.45]`.
   - `Macro` (`NOISE_MACRO`): Cận cảnh cột chất lỏng nhiễu plasma và cột tinh thể bên trong.
   - `Circuit` (`ALU_CIRCUIT`): Góc nghiêng toàn cảnh mạch quang học kết nối 4 cổng `ADD / MULT / RELIN / BOOTSTRAP`.
-  - `Top Ring` (`TOP_RING`): Nhìn từ đỉnh xuống 3 vòng toán tử Ring-LWE đồng tâm và ấn lục giác xanh ngọc.
+  - `Top Ring` (`TOP_RING`): Nhìn từ đỉnh xuống 3 vòng toán tử Ring-LWE đồng tâm, các vệ tinh quét nhiễu và ấn lục giác xanh ngọc.
 - **Xoay quỹ đạo tự do (`Orbit Drag`):** Kéo chuột trái trên sân khấu 3D để xoay ngang (`yawOffset`) và điều chỉnh độ cao góc nhìn (`pitchOffset`). Bấm nút `Reset` hoặc phím `R` để đưa góc máy về vị trí gốc.
 - **Phóng to / Thu nhỏ chống kẹt cuộn trang (`Anti-Scroll-Trap Zoom`):** Cuộn chuột thông thường luôn ưu tiên cuộn trang web mượt mà (0 độ trễ). Để phóng/thu sân khấu 3D, giữ phím `Ctrl` (hoặc `Cmd` / `Alt`) kết hợp cuộn chuột, hoặc bấm nút `+` / `-` trên thanh HUD.
 - **Mở mặt cắt 112 độ (`Cutaway`):** Bấm nút `Cutaway` để kích hoạt shader `SectionCutawayGLSL` và `QuartzCryoGlassGLSL`, cắt mở một khe 112 độ ở mặt trước vỏ thạch anh và tự động đưa góc máy sang `Macro` để quan sát trực tiếp lõi tinh thể đa thức và vách ngăn ALU bên trong.
@@ -34,8 +34,10 @@ Di chuột lên bất kỳ cụm thiết bị nào trên sân khấu để hiệ
 | Vật Thể 3D / 3D Target | `pickId` | Hành Động Khi Nhấp Chuột / Click Action |
 | :--- | :--- | :--- |
 | Trụ lõi thạch anh (`Reactor Core`) | `reactor-core` | Bắn xung laser **Bootstrap Refresh** làm sạch nhiễu |
-| Bàn điều khiển nhiễu (`Noise Console`) | `noise-console` | Kích hoạt pha **03 Bootstrap Scrub** & bắn laser làm mới |
-| Kỹ sư mật mã (`Privacy Engineer`) | `privacy-engineer` | Tập trung chú thích kiểm tra trạng thái Zero-Plaintext |
+| Bệ đo nhiễu (`Noise Monolith`) | `noise-console` | Kích hoạt pha **03 Bootstrap Scrub** & bắn laser làm mới |
+| Cặp tay laser lạnh (`Cryo-Laser Alpha / Beta`) | `cryo-laser-alpha` / `cryo-laser-beta` | Kích hoạt tia laser PBS quét sạch nhiễu tích lũy |
+| Vệ tinh quét nhiễu (`Noise-Scrubber Pod`) | `scrubber-satellite` | Tập trung chú thích kiểm tra trạng thái Zero-Plaintext |
+| Tàu con thoi bản mã (`Ciphertext Shuttle`) | `ciphertext-shuttle` | Cộng thêm `+1` phép cộng đồng cấu (`+1 Add`) |
 | Vòng Ring-LWE trong / Cổng `MULT` | `ring-lwe-0` / `alu-mult` | Tăng thêm `+1` độ sâu nhân (`+1 Multiply`) |
 | Cổng `ADD` | `alu-add` | Cộng thêm `+1` phép cộng đồng cấu (`+1 Add`) |
 | Cổng `RELIN` / Vòng Ring-LWE ngoài | `alu-relin` / `ring-lwe-1..2` | Bật hoặc tắt chế độ mặt cắt `Cutaway` |
@@ -47,10 +49,10 @@ Di chuột lên bất kỳ cụm thiết bị nào trên sân khấu để hiệ
 
 Thanh điều khiển nằm ở cạnh dưới sân khấu 3D (`FHE LIVING COMPUTE`) cho phép quan sát hoặc tự chọn từng pha trong quy trình tính toán đồng cấu khép kín:
 
-1. **Pha 01 — `Blind Encrypt` / `Mã Hóa Dữ Liệu Mù` (7.5s, tím `#c084fc`):** Kỹ sư thao tác trên bàn phím sáng (`encrypt-dispatch`), 6 quả cầu bản mã tím-vàng phóng từ đĩa phát vào buồng lõi. Khuyến nghị cổng `ADD`.
-2. **Pha 02 — `Homomorphic Op` / `Tính Toán Trên Bản Mã` (8.0s, hổ phách `#f59e0b`):** Kỹ sư giám sát thông số (`monitor-compute`), các quả cầu bản mã quay hội tụ và hòa trộn trong hai vòng số học vàng trong khi 5 vòng mức nhiễu dâng màu hổ phách. Khuyến nghị cổng `MULT`.
-3. **Pha 03 — `Bootstrap Scrub` / `Tái Tạo Ngân Sách Nhiễu` (7.5s, xanh lơ `#22d3ee`):** Kỹ sư bấm nút xanh lơ trên bàn điều khiển (`trigger-bootstrap`), vòng laser PBS và 4 lưỡi tia đứng quét dọc từ đỉnh xuống đáy trụ, chuyển các thanh nhiễu và vòng đo từ hổ phách về xanh ngọc.
-4. **Pha 04 — `Zero-Exposure` / `Bảo Mật Toàn Trình 100%` (7.5s, xanh ngọc `#34d399`):** Ấn lục giác xanh ngọc trên đỉnh trụ phát sáng cực đại (`verify-seal`), các quả cầu kết quả xanh ngọc-vàng bay theo tuyến hồi tiếp về bàn điều khiển phía khách hàng — xác nhận `0 byte bản rõ` bị lộ.
+1. **Pha 01 — `Blind Encrypt` / `Mã Hóa Dữ Liệu Mù` (7.5s, tím `#c084fc`):** Tàu con thoi và các vệ tinh quét nhiễu phóng 6 quả cầu bản mã tím-vàng vào lõi trong khi cặp tay laser hiệu chuẩn khóa mục tiêu (`encrypt-dispatch`). Khuyến nghị cổng `ADD`.
+2. **Pha 02 — `Homomorphic Op` / `Tính Toán Trên Bản Mã` (8.0s, hổ phách `#f59e0b`):** Cặp tháp laser lạnh bám sát quỹ đạo (`track-homomorphic`), các quả cầu bản mã quay hội tụ và hòa trộn trong hai vòng số học vàng trong khi 5 vòng mức nhiễu dâng màu hổ phách. Khuyến nghị cổng `MULT`.
+3. **Pha 03 — `Bootstrap Scrub` / `Tái Tạo Ngân Sách Nhiễu` (7.5s, xanh lơ `#22d3ee`):** Cặp tay laser lạnh đồng loạt khai hỏa tia PBS xanh ngọc (`laser-bootstrap`), 3 vệ tinh áp sát cột thạch anh cùng vòng laser dọc quét từ đỉnh xuống đáy trụ, chuyển các thanh nhiễu và vòng đo từ hổ phách về xanh ngọc.
+4. **Pha 04 — `Zero-Exposure` / `Bảo Mật Toàn Trình 100%` (7.5s, xanh ngọc `#34d399`):** Ấn lục giác xanh ngọc trên đỉnh trụ phát sáng cực đại (`seal-verify`), tàu con thoi và các quả cầu kết quả xanh ngọc-vàng bay theo tuyến hồi tiếp về bệ điều khiển phía khách hàng — xác nhận `0 byte bản rõ` bị lộ.
 
 - Nhấp vào bất kỳ nút pha nào (`01..04`) để khóa thủ công vào pha đó (tự tắt `Auto`).
 - Bấm nút `Auto: ON / OFF` để bật lại hoặc tạm dừng chu trình tự động lặp 30.5 giây.

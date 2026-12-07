@@ -2,7 +2,7 @@ import type { Locale } from "../engine/types";
 import type { FheActivityPhaseId } from "./fheActivityDirector";
 
 export type FheTourStopId =
-  | "architect-console"
+  | "cryo-laser-console"
   | "reactor-core"
   | "bootstrap-tower"
   | "vault-overview";
@@ -39,25 +39,25 @@ export interface FheTourStopSpec {
 
 export const FHE_GUIDED_TOUR_STOPS: readonly FheTourStopSpec[] = [
   {
-    id: "architect-console",
+    id: "cryo-laser-console",
     index: 0,
     stepCode: "01",
-    pos: [-2.28, 0.92, 5.42],
-    look: [-4.16, -0.44, 0.96],
-    glideDurationSec: 1.5,
+    pos: [-2.12, 1.05, 5.65],
+    look: [-4.12, -0.52, 0.94],
+    glideDurationSec: 1.45,
     dwellDurationSec: 4.8,
     driftRadius: 0.14,
     recommendedPhaseId: "blind-encrypt",
     labels: {
       en: {
-        title: "01 Cryptography Architect & Noise Console",
-        shortTitle: "01 Architect",
-        caption: "Client-side encryption & live RLWE noise-budget telemetry console"
+        title: "01 Cryo-Laser Bootstrapping Arm & Noise Console",
+        shortTitle: "01 Cryo-Laser",
+        caption: "Articulated copper-gold cryo-laser turret & live RLWE noise-budget monolith"
       },
       vi: {
-        title: "01 Kỹ Sư Mật Mã & Bảng Dư Địa Nhiễu",
-        shortTitle: "01 Kỹ Sư",
-        caption: "Mã hóa đầu cuối & màn hình giám sát dư địa nhiễu RLWE trực tiếp"
+        title: "01 Tay Laser Bootstrap Lạnh & Bảng Dư Địa Nhiễu",
+        shortTitle: "01 Tay Laser",
+        caption: "Tháp phát tia laser lạnh đồng-vàng & bảng giám sát dư địa nhiễu RLWE"
       }
     }
   },
@@ -75,12 +75,12 @@ export const FHE_GUIDED_TOUR_STOPS: readonly FheTourStopSpec[] = [
       en: {
         title: "02 Encrypted Ciphertext Reactor Core",
         shortTitle: "02 Core",
-        caption: "Frosted quartz modulus column & golden Ring-LWE arithmetic rings"
+        caption: "Frosted quartz modulus column, golden Ring-LWE rings & scrubber pods"
       },
       vi: {
         title: "02 Lõi Phản Ứng Bản Mã Đồng Cấu",
         shortTitle: "02 Lõi Mã",
-        caption: "Trụ thạch anh chứa mô-đun & vòng nhân đa thức Ring-LWE vàng"
+        caption: "Trụ thạch anh mô-đun, vòng Ring-LWE vàng & vệ tinh quét nhiễu"
       }
     }
   },
@@ -96,14 +96,14 @@ export const FHE_GUIDED_TOUR_STOPS: readonly FheTourStopSpec[] = [
     recommendedPhaseId: "bootstrap-scrub",
     labels: {
       en: {
-        title: "03 TFHE Bootstrapping Gate & Noise Tower",
+        title: "03 Twin Cryo-Laser PBS Gate & Noise Tower",
         shortTitle: "03 Bootstrap",
-        caption: "Optical PBS laser gate scrubbing accumulated ciphertext noise"
+        caption: "Dual articulated cryo-laser emitters scrubbing ciphertext noise to emerald"
       },
       vi: {
-        title: "03 Cổng Bootstrap TFHE & Tháp Nhiễu",
+        title: "03 Cặp Tay Laser PBS & Tháp Dư Địa Nhiễu",
         shortTitle: "03 Bootstrap",
-        caption: "Cổng laser PBS quang học quét sạch nhiễu tích lũy về vùng an toàn"
+        caption: "Cặp đầu phát laser lạnh bắn tia xanh ngọc quét sạch nhiễu tích lũy"
       }
     }
   },
@@ -111,8 +111,8 @@ export const FHE_GUIDED_TOUR_STOPS: readonly FheTourStopSpec[] = [
     id: "vault-overview",
     index: 3,
     stepCode: "04",
-    pos: [0.58, 3.55, 11.42],
-    look: [-0.82, 0.16, 0.05],
+    pos: [0.22, 3.45, 11.65],
+    look: [-0.38, 0.16, 0.05],
     glideDurationSec: 2.1,
     dwellDurationSec: 5.0,
     driftRadius: 0.28,
@@ -121,12 +121,12 @@ export const FHE_GUIDED_TOUR_STOPS: readonly FheTourStopSpec[] = [
       en: {
         title: "04 Full FHE Vault Chamber Overview",
         shortTitle: "04 Overview",
-        caption: "Full zero-plaintext RLWE vault with emerald integrity crown"
+        caption: "Full zero-plaintext RLWE vault with twin cryo turrets & emerald crown"
       },
       vi: {
         title: "04 Toàn Cảnh Buồng Lõi Mật Mã FHE",
         shortTitle: "04 Toàn Cảnh",
-        caption: "Toàn cảnh buồng tính toán 0 byte bản rõ cùng ấn bảo mật xanh ngọc"
+        caption: "Toàn cảnh buồng tính toán 0 byte bản rõ cùng cặp tháp laser & ấn ngọc"
       }
     }
   }

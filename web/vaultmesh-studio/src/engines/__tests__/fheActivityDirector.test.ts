@@ -111,21 +111,26 @@ describe("Wave 18 FHE Living World Activity Director & Choreography Engine", () 
     const s3 = sampleFheChoreography(createInitialFheActivityState("bootstrap-scrub", false), 2.0);
     const s4 = sampleFheChoreography(createInitialFheActivityState("zero-exposure", false), 2.0);
 
-    expect(s1.posture).toBe("encrypt-dispatch");
+    expect(s1.turretMode).toBe("encrypt-dispatch");
     expect(s1.orbLaunchIntensity).toBe(1.0);
     expect(s1.scrubLaserActive).toBe(false);
+    expect(s1.shuttleProgress).toBeGreaterThanOrEqual(0);
+    expect(s1.shuttleProgress).toBeLessThanOrEqual(1);
 
-    expect(s2.posture).toBe("monitor-compute");
+    expect(s2.turretMode).toBe("track-homomorphic");
     expect(s2.fusionRingIntensity).toBe(1.0);
     expect(s2.noiseRingLevel).toBeGreaterThan(0.5);
+    expect(s2.scrubberOrbitSpeed).toBeGreaterThan(s1.scrubberOrbitSpeed);
 
-    expect(s3.posture).toBe("trigger-bootstrap");
+    expect(s3.turretMode).toBe("laser-bootstrap");
     expect(s3.scrubLaserActive).toBe(true);
     expect(s3.scrubLaserIntensity).toBeGreaterThan(0.7);
+    expect(s3.laserBeamIntensity).toBeGreaterThan(0.9);
+    expect(s3.containmentRingPulse).toBe(1.0);
     expect(s3.scrubLaserYNorm).toBeGreaterThanOrEqual(0);
     expect(s3.scrubLaserYNorm).toBeLessThanOrEqual(1);
 
-    expect(s4.posture).toBe("verify-seal");
+    expect(s4.turretMode).toBe("seal-verify");
     expect(s4.zeroExposureCrownIntensity).toBe(1.0);
     expect(s4.orbReturnIntensity).toBe(1.0);
     expect(s4.clarityRatio).toBe(1.0);
@@ -134,10 +139,19 @@ describe("Wave 18 FHE Living World Activity Director & Choreography Engine", () 
     expect(getFheActivityPhase("bootstrap-scrub").recommendedGate).toBe("BOOTSTRAP");
   });
 
-  it("enforces zero PointLights and zero emojis inside livingFheActors.ts", () => {
+  it("enforces Wave 21C non-human robotics, zero PointLights, and zero emojis inside livingFheActors.ts", () => {
     const actorsSrc = readFileSync(join(SRC_ROOT, "graphics", "livingFheActors.ts"), "utf8");
     expect(actorsSrc).not.toContain("PointLight");
     expect(/\p{Extended_Pictographic}/u.test(actorsSrc)).toBe(false);
-    expect(actorsSrc).toContain("thetaLength");
+    // Zero cartoon human anatomy or human engineer identifiers
+    expect(actorsSrc).not.toContain("engineerGroup");
+    expect(actorsSrc).not.toContain("privacy-engineer");
+    expect(actorsSrc).not.toContain("hairCap");
+    expect(actorsSrc).not.toContain("scleraMat");
+    // Context-authentic FHE robotics present
+    expect(actorsSrc).toContain("cryo-laser-alpha");
+    expect(actorsSrc).toContain("cryo-laser-beta");
+    expect(actorsSrc).toContain("scrubber-satellite");
+    expect(actorsSrc).toContain("ciphertext-shuttle");
   });
 });

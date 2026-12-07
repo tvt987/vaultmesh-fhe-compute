@@ -54,15 +54,16 @@ In regulated domains such as **financial credit underwriting** and **clinical me
 
 ---
 
-## 4. Hệ Sinh Thái 3D Sống Động / Wave 18 Living World 3D Actors
+## 4. Hệ Sinh Thái 3D Sống Động / Cryo-Modulus Interactive Robotics & Actors
 
-Bên cạnh trụ phản ứng Cryo-Modulus và 4 cổng ALU (`ADD`, `MULT`, `RELIN`, `BOOTSTRAP`), tầng `src/graphics/livingFheActors.ts` kết hợp bộ điều phối `src/engines/fheActivityDirector.ts` tái hiện toàn bộ vòng đời tính toán mật mã ngay trên sân khấu 3D:
+Bên cạnh trụ phản ứng Cryo-Modulus và 4 cổng ALU (`ADD`, `MULT`, `RELIN`, `BOOTSTRAP`), tầng `src/graphics/livingFheActors.ts` kết hợp bộ điều phối `src/engines/fheActivityDirector.ts` tái hiện toàn bộ vòng đời tính toán mật mã ngay trên sân khấu 3D bằng hệ thống robot quang học chuyên biệt:
 
 | Thành Phần 3D / 3D Actor | Vai Trò & Hành Vi Động / Role & Choreographed Behavior |
 | :--- | :--- |
-| **Privacy Cryptography Engineer** | Nhân vật 3D có khớp vai, khuỷu tay, cổ, chớp mắt chu kỳ 3.8s, nhịp thở liên tục và 4 tư thế tương ứng từng pha (`encrypt-dispatch`, `monitor-compute`, `trigger-bootstrap`, `verify-seal`). |
-| **Ciphertext Noise-Budget Console** | Bàn điều khiển 3D nối cầu vật lý vào bệ lò phản ứng, gắn màn hình CanvasTexture `RLWE NOISE BUDGET // PBS`, 8 thanh đo nhiễu 3D thời gian thực, đĩa phóng bản mã và nút kích hoạt Bootstrap màu xanh lơ. |
-| **6 Sealed Violet-Gold Ciphertext Orbs** | 6 quả cầu bản mã kín màu tím-vàng di chuyển theo đường cong `CatmullRomCurve3` từ bảng điều khiển vào lõi, hòa trộn trong vòng tính toán vàng, được tia laser quét sạch sang xanh ngọc rồi quay về bến giải mã. |
+| **Twin Articulated Cryo-Laser Bootstrapping Emitter Arms** | Cặp tháp laser lạnh đồng-vàng & obsidian đa trục (`Arm Alpha` cạnh bệ đo nhiễu phía Tây, `Arm Beta` trên bệ phía Đông) tự động xoay góc phương vị, khớp vai-khuỷu bám quỹ đạo quả cầu bản mã và bắn tia laser PBS xanh ngọc quét sạch nhiễu trong Pha 03 (`encrypt-dispatch`, `track-homomorphic`, `laser-bootstrap`, `seal-verify`). |
+| **3 Orbiting Noise-Scrubber Micro-Satellites & Ciphertext Transport Shuttle** | 3 vệ tinh quét nhiễu đa diện thạch anh-vàng bay quanh các vòng Ring-LWE phát vòng bảo vệ đồng tâm, phối hợp cùng tàu con thoi vận chuyển bản mã mang khung kẹp từ tính đưa bản mã tím-vàng vào lõi và hồi bến xanh ngọc. |
+| **Ciphertext Noise-Budget Monolith** | Bệ điều khiển 3D nối cầu vật lý vào đế lò phản ứng, gắn màn hình CanvasTexture `RLWE NOISE BUDGET // PBS`, 8 thanh đo nhiễu 3D thời gian thực, đĩa phóng bản mã và nút kích hoạt Bootstrap màu xanh lơ. |
+| **6 Sealed Violet-Gold Ciphertext Orbs** | 6 quả cầu bản mã kín màu tím-vàng di chuyển theo đường cong `CatmullRomCurve3` từ bệ điều khiển vào lõi, hòa trộn trong vòng tính toán vàng, được tia laser quét sạch sang xanh ngọc rồi quay về bến giải mã. |
 | **Golden Homomorphic Fusion Rings** | Hai vòng số học đồng cấu quay ngược chiều quanh lõi khi thực hiện nhân bản mã mù ở Pha 02. |
 | **5 Noise-Level Rings & Cyan PBS Laser** | 5 vòng đo mức nhiễu đồng tâm đổi màu từ hổ phách sang xanh ngọc khi vòng laser dọc xanh lơ (kèm 4 lưỡi phát tia đứng) quét từ đỉnh xuống đáy trụ thạch anh. |
 | **Zero-Plaintext Exposure Crown** | Ấn bảo mật lục giác màu xanh ngọc nổi trên đỉnh buồng phản ứng, phát sáng cực đại ở Pha 04 xác nhận `0B plaintext` rò rỉ ra máy chủ. |
