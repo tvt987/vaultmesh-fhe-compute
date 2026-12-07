@@ -1,5 +1,11 @@
 import * as THREE from "three";
 import { DisposableRegistry } from "./proceduralPbrFoundry";
+import {
+  createLazyBloomPipeline,
+  isIntegratedGpuRenderer,
+  shouldEnableLazyBloom,
+  type LazyBloomPipeline
+} from "./lazyPostProcessing";
 
 export type RenderTier = "high-gpu" | "balanced-swiftshader";
 export type StageRenderMode = "threejs" | "webgl2-hybrid" | "canvas2d-gpu";
@@ -32,6 +38,7 @@ export interface RenderTierProfile {
   readonly vendorString: string;
   readonly maxDpr: number;
   readonly shadowMapSize: number;
+  readonly shadowMapType: THREE.ShadowMapType;
   readonly minFrameIntervalMs: number;
   readonly shadowAutoUpdate: boolean;
 }
@@ -76,6 +83,7 @@ export function detectRenderTier(
       vendorString,
       maxDpr: 1.0,
       shadowMapSize: 512,
+      shadowMapType: THREE.BasicShadowMap,
       minFrameIntervalMs: 140,
       shadowAutoUpdate: false
     };
@@ -86,7 +94,8 @@ export function detectRenderTier(
     rendererString,
     vendorString,
     maxDpr: 2,
-    shadowMapSize: 2048,
+    shadowMapSize: 1024,
+    shadowMapType: THREE.PCFSoftShadowMap,
     minFrameIntervalMs: 0,
     shadowAutoUpdate: true
   };
@@ -105,6 +114,7 @@ export interface StageScratchPool {
   readonly colorA: THREE.Color;
   readonly colorB: THREE.Color;
   readonly raycaster: THREE.Raycaster;
+  readonly occluders: THREE.Object3D[];
 }
 
 export function createScratchPool(): StageScratchPool {
@@ -120,7 +130,8 @@ export function createScratchPool(): StageScratchPool {
     quatA: new THREE.Quaternion(),
     colorA: new THREE.Color(),
     colorB: new THREE.Color(),
-    raycaster: new THREE.Raycaster()
+    raycaster: new THREE.Raycaster(),
+    occluders: []
   };
 }
 
@@ -219,8 +230,9 @@ export function computeHeroLineOfSight(
   const camPos = camera.position;
   const target = scratch.vec3D;
 
-  // Collect only opaque non-hero potential occluders (avoids raycasting 34k hero tris per tick)
-  const occluders: THREE.Object3D[] = [];
+  // Collect only opaque non-hero potential occluders (reuses scratch array, zero per-call allocation)
+  const occluders = scratch.occluders;
+  occluders.length = 0;
   scene.traverse((obj) => {
     if (!(obj instanceof THREE.Mesh) || !obj.visible) return;
     if (obj.userData?.isHeroReactor || obj.userData?.pickId) return;
@@ -414,12 +426,15 @@ export class StudioStageRuntime {
   private scrollingUntilMs = 0;
   private resizeObserver: ResizeObserver | null = null;
   private intersectionObserver: IntersectionObserver | null = null;
-  // Wave 15 v2: Real-GPU Adaptive Smoothness
+  // Wave 15 v2 + Wave 19G: Real-GPU Adaptive Smoothness & Lazy Post-Processing
   private hwDprScale = 1.0;
   private isModalPaused = false;
   private resizeRafId: number | null = null;
   private hwSlowStreak = 0;
   private hwLastTickMs = 0;
+  private postProcessor: LazyBloomPipeline | null = null;
+  private postProcessorDisabled = false;
+  public lastWallDtSec = 0;
   private reducedMotionQuery: MediaQueryList | null = null;
 
   public constructor(options: StudioStageRuntimeOptions) {
@@ -454,8 +469,7 @@ export class StudioStageRuntime {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.autoUpdate = false;
     this.renderer.shadowMap.needsUpdate = true;
-    this.renderer.shadowMap.type =
-      this.activeTier === "high-gpu" ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+    this.renderer.shadowMap.type = this.tierProfile.shadowMapType;
     // Rule 10: Cache shadow map on balanced-swiftshader (re-baked only on invalidateShadows())
     if (this.activeTier === "high-gpu") {
       this.renderer.shadowMap.autoUpdate = true;
@@ -511,6 +525,7 @@ export class StudioStageRuntime {
     this.renderer.setPixelRatio(effectiveDpr);
     // Squad 11F Rule 0.1: Always pass updateStyle=false so CSS width/height 100% stays exact
     this.renderer.setSize(width, height, false);
+    this.postProcessor?.setSize(width, height);
     this.invalidateShadows();
 
     this.camera.aspect = width / height;
@@ -545,6 +560,23 @@ export class StudioStageRuntime {
     this.renderer.compile(this.scene, this.camera);
     this.renderSingleFrame(0);
     this.syncLoopState();
+
+    // Wave 19G: Lazily load bloom postprocessing ONLY on discrete high-GPU (bypassed on SwiftShader & integrated GPUs)
+    if (!this.postProcessorDisabled && shouldEnableLazyBloom(this.tierProfile)) {
+      const rect = this.container.getBoundingClientRect();
+      const w = Math.max(1, Math.floor(rect.width || this.container.clientWidth || 960));
+      const h = Math.max(1, Math.floor(rect.height || this.container.clientHeight || 620));
+      void createLazyBloomPipeline(this.renderer, this.scene, this.camera, this.tierProfile, w, h).then(
+        (pipeline) => {
+          if (!pipeline) return;
+          if (this.isDisposed || this.postProcessorDisabled) {
+            pipeline.dispose();
+            return;
+          }
+          this.postProcessor = pipeline;
+        }
+      );
+    }
   }
 
   private recordSteadyCpuMs(cpuMs: number): number {
@@ -566,7 +598,11 @@ export class StudioStageRuntime {
     this.frameCallback?.(clamped, this.elapsedSec, this.scratch);
 
     const t0 = performance.now();
-    this.renderer.render(this.scene, this.camera);
+    if (this.postProcessor && !this.postProcessorDisabled) {
+      this.postProcessor.render();
+    } else {
+      this.renderer.render(this.scene, this.camera);
+    }
     const cpuMs = Math.max(0.1, performance.now() - t0);
 
     this.renderedFrames += 1;
@@ -758,13 +794,18 @@ export class StudioStageRuntime {
 
     const rawDtMs = nowMs - this.lastTimestampMs;
     this.lastTimestampMs = nowMs;
+    this.lastWallDtSec = Math.max(0, Math.min(0.2, rawDtMs * 0.001));
     const dt = clampDeltaTime(rawDtMs * 0.001, 0.05);
     this.elapsedSec += dt;
 
     this.frameCallback?.(dt, this.elapsedSec, this.scratch);
 
     const renderStart = performance.now();
-    this.renderer.render(this.scene, this.camera);
+    if (this.postProcessor && !this.postProcessorDisabled) {
+      this.postProcessor.render();
+    } else {
+      this.renderer.render(this.scene, this.camera);
+    }
     const cpuMs = Math.max(0.1, performance.now() - renderStart);
 
     this.insertWebGl2FenceSync();
@@ -804,9 +845,7 @@ export class StudioStageRuntime {
   };
 
   private isIntegratedHardwareGpu(): boolean {
-    return /intel|uhd|iris|radeon\s+graphics|radeon\(tm\)\s+vega|vega\s+\d|mali|adreno|powervr/i.test(
-      this.tierProfile.rendererString || '',
-    );
+    return isIntegratedGpuRenderer(this.tierProfile.rendererString || "");
   }
 
   private readonly handleModalPause = (ev: Event): void => {
@@ -821,10 +860,10 @@ export class StudioStageRuntime {
   private stepDownHardwareQuality(): void {
     this.renderer.shadowMap.autoUpdate = false;
     this.renderer.shadowMap.needsUpdate = true;
-    const selfAny = this as unknown as { postProcessor?: { dispose(): void } | null };
-    if (selfAny.postProcessor) {
-      selfAny.postProcessor.dispose();
-      selfAny.postProcessor = null;
+    this.postProcessorDisabled = true;
+    if (this.postProcessor) {
+      this.postProcessor.dispose();
+      this.postProcessor = null;
       return;
     }
     const nextScale = this.hwDprScale > 0.86 ? 0.85 : this.hwDprScale > 0.73 ? 0.72 : this.hwDprScale;
@@ -923,6 +962,10 @@ export class StudioStageRuntime {
     this.intersectionObserver = null;
 
     this.registry.disposeAll();
+    if (this.postProcessor) {
+      this.postProcessor.dispose();
+      this.postProcessor = null;
+    }
 
     const disposedGeos = new Set<THREE.BufferGeometry>();
     const disposedMats = new Set<THREE.Material>();

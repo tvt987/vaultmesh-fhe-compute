@@ -348,8 +348,8 @@ body {
   right: 10px;
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
-  gap: 8px;
+  align-items: center;
+  gap: 6px;
   pointer-events: none;
   flex-wrap: wrap;
   z-index: 4;
@@ -358,8 +358,8 @@ body {
 .vm-stage-cameras {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  padding: 3px;
+  gap: 2px;
+  padding: 2px;
   border-radius: 8px;
   background: rgba(16, 11, 27, 0.9);
   border: 1px solid rgba(76, 58, 112, 0.72);
@@ -370,11 +370,11 @@ body {
 .vm-cam-btn {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   font-family: var(--font-mono);
-  font-size: 0.67rem;
+  font-size: 0.63rem;
   font-weight: 600;
-  padding: 4px 8px;
+  padding: 3px 6px;
   border-radius: 6px;
   border: 1px solid transparent;
   background: transparent;
@@ -401,6 +401,18 @@ body {
   color: #ffedd5;
 }
 
+.vm-cam-btn-cyan {
+  background: rgba(6, 182, 212, 0.26);
+  border-color: rgba(103, 232, 249, 0.85);
+  color: #cffafe;
+}
+
+.vm-cam-btn-emerald {
+  background: rgba(16, 185, 129, 0.24);
+  border-color: rgba(52, 211, 153, 0.84);
+  color: #d1fae5;
+}
+
 .vm-cam-icon-btn {
   padding: 4px 6px;
 }
@@ -408,7 +420,7 @@ body {
 .vm-hud-right-pills {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   flex-wrap: wrap;
   pointer-events: auto;
 }
@@ -418,6 +430,8 @@ body {
   border-color: rgba(52, 211, 153, 0.52);
   background: rgba(12, 18, 22, 0.9);
   font-variant-numeric: tabular-nums;
+  font-size: 0.63rem;
+  padding: 3px 7px;
 }
 
 .stage-fps-pill[data-state="paused"] {
@@ -453,6 +467,12 @@ body {
   border: 1px solid rgba(217, 138, 95, 0.36);
   border-radius: 7px;
   padding: 3px 9px;
+}
+
+.vm-stage-telemetry-tour {
+  color: #cffafe;
+  border-color: rgba(103, 232, 249, 0.68);
+  background: rgba(10, 22, 34, 0.94);
 }
 
 .vm-living-bar {
@@ -1760,6 +1780,11 @@ body {
   .vm-hud-right-pills {
     width: 100%;
     justify-content: space-between;
+    gap: 4px;
+    max-width: 100%;
+  }
+  .vm-stage-tour-audio {
+    max-width: 100%;
   }
   .vm-stage-hud-bottom {
     bottom: 7px;

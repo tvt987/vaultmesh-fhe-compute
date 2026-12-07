@@ -1,4 +1,4 @@
-import { lazy, startTransition, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, startTransition, Suspense, useDeferredValue, useEffect, useMemo, useState } from "react";
 import {
   BookOpen,
   Flame,
@@ -81,7 +81,6 @@ export default function App() {
       settleTimerId = window.setTimeout(() => {
         settleTimerId = null;
         void loadDeepWorkbenchSuite();
-        void loadProjectDocsDrawer();
         mountDeferred();
       }, 280);
     };
@@ -93,7 +92,6 @@ export default function App() {
       timerId = window.setTimeout(() => {
         timerId = null;
         void loadDeepWorkbenchSuite();
-        void loadProjectDocsDrawer();
         const remain = scrollingUntilMs - performance.now();
         if (remain > 0) {
           if (settleTimerId !== null) window.clearTimeout(settleTimerId);
@@ -144,20 +142,38 @@ export default function App() {
 
   const t = TRANSLATIONS[locale];
 
+  // Wave 19G INP Hardening: Defer heavy CKKS/BFV/TFHE noise-budget & toy-ring BigInt math
+  // so slider drags and preset clicks paint immediately (<16ms INP).
+  const deferredScheme = useDeferredValue(scheme);
+  const deferredRingDegreeN = useDeferredValue(ringDegreeN);
+  const deferredTargetDepth = useDeferredValue(targetDepth);
+  const deferredScaleBits = useDeferredValue(scaleBits);
+  const deferredEnableBootstrapping = useDeferredValue(enableBootstrapping);
+  const deferredToyPlainA = useDeferredValue(toyPlainA);
+  const deferredToyPlainB = useDeferredValue(toyPlainB);
+
   const noiseResult = useMemo(
     () =>
       analyzeNoiseBudget({
-        scheme,
-        ringDegreeN,
-        targetDepth,
-        scaleBits,
+        scheme: deferredScheme,
+        ringDegreeN: deferredRingDegreeN,
+        targetDepth: deferredTargetDepth,
+        scaleBits: deferredScaleBits,
         plaintextModulusT: 65537,
-        enableBootstrapping,
+        enableBootstrapping: deferredEnableBootstrapping,
         bootstrapThresholdBits: 44,
-        toyPlainA,
-        toyPlainB
+        toyPlainA: deferredToyPlainA,
+        toyPlainB: deferredToyPlainB
       }),
-    [scheme, ringDegreeN, targetDepth, scaleBits, enableBootstrapping, toyPlainA, toyPlainB]
+    [
+      deferredScheme,
+      deferredRingDegreeN,
+      deferredTargetDepth,
+      deferredScaleBits,
+      deferredEnableBootstrapping,
+      deferredToyPlainA,
+      deferredToyPlainB
+    ]
   );
 
   const lastPoint = noiseResult.curve[noiseResult.curve.length - 1];
@@ -180,68 +196,82 @@ export default function App() {
       : "text-emerald";
 
   const handleTriggerBootstrap = () => {
-    setEnableBootstrapping(true);
-    setExtraAdds(0);
-    setActiveGate("BOOTSTRAP");
-    setBootstrapPulse((p) => p + 1);
-    setActivityState((prev) => selectFheActivityPhase(prev, "bootstrap-scrub"));
+    startTransition(() => {
+      setEnableBootstrapping(true);
+      setExtraAdds(0);
+      setActiveGate("BOOTSTRAP");
+      setBootstrapPulse((p) => p + 1);
+      setActivityState((prev) => selectFheActivityPhase(prev, "bootstrap-scrub"));
+    });
   };
 
   const handleSelectActivityPhase = (phaseId: FheActivityPhaseId) => {
     const spec = getFheActivityPhase(phaseId);
-    setActivityState((prev) => selectFheActivityPhase(prev, phaseId));
-    setActiveGate(spec.recommendedGate);
-    if (phaseId === "bootstrap-scrub") {
-      setEnableBootstrapping(true);
-      setExtraAdds(0);
-      setBootstrapPulse((p) => p + 1);
-    }
+    startTransition(() => {
+      setActivityState((prev) => selectFheActivityPhase(prev, phaseId));
+      setActiveGate(spec.recommendedGate);
+      if (phaseId === "bootstrap-scrub") {
+        setEnableBootstrapping(true);
+        setExtraAdds(0);
+        setBootstrapPulse((p) => p + 1);
+      }
+    });
   };
 
   const handleToggleActivityAutoCycle = () => {
-    setActivityState((prev) => toggleFheAutoCycle(prev));
+    startTransition(() => {
+      setActivityState((prev) => toggleFheAutoCycle(prev));
+    });
   };
 
   const handleStepMult = () => {
-    setActiveGate("MULT");
-    setTargetDepth((d) => Math.min(24, d + 1));
+    startTransition(() => {
+      setActiveGate("MULT");
+      setTargetDepth((d) => Math.min(24, d + 1));
+    });
   };
 
   const handleStepAdd = () => {
-    setActiveGate("ADD");
-    setExtraAdds((a) => Math.min(12, a + 1));
+    startTransition(() => {
+      setActiveGate("ADD");
+      setExtraAdds((a) => Math.min(12, a + 1));
+    });
   };
 
   const handleOverflowStress = () => {
-    setScheme("CKKS");
-    setRingDegreeN(8192);
-    setTargetDepth(12);
-    setEnableBootstrapping(false);
-    setExtraAdds(0);
-    setActiveGate("MULT");
-    setCutawayEnabled(false);
-    setCameraPreset("HERO");
-    setCameraResetSeq((n) => n + 1);
-    setAtmosphere("copper-forge");
-    setWorkbenchReady(true);
-    setActiveSection("blind");
+    startTransition(() => {
+      setScheme("CKKS");
+      setRingDegreeN(8192);
+      setTargetDepth(12);
+      setEnableBootstrapping(false);
+      setExtraAdds(0);
+      setActiveGate("MULT");
+      setCutawayEnabled(false);
+      setCameraPreset("HERO");
+      setCameraResetSeq((n) => n + 1);
+      setAtmosphere("copper-forge");
+      setWorkbenchReady(true);
+      setActiveSection("blind");
+    });
   };
 
   const handleReset = () => {
-    setScheme("CKKS");
-    setRingDegreeN(16384);
-    setTargetDepth(11);
-    setScaleBits(40);
-    setEnableBootstrapping(true);
-    setExtraAdds(0);
-    setToyPlainA(5);
-    setToyPlainB(3);
-    setAtmosphere("amethyst-lab");
-    setCutawayEnabled(false);
-    setActiveGate("CORE");
-    setCameraPreset("HERO");
-    setCameraResetSeq((n) => n + 1);
-    setActivityState(createInitialFheActivityState("blind-encrypt", true));
+    startTransition(() => {
+      setScheme("CKKS");
+      setRingDegreeN(16384);
+      setTargetDepth(11);
+      setScaleBits(40);
+      setEnableBootstrapping(true);
+      setExtraAdds(0);
+      setToyPlainA(5);
+      setToyPlainB(3);
+      setAtmosphere("amethyst-lab");
+      setCutawayEnabled(false);
+      setActiveGate("CORE");
+      setCameraPreset("HERO");
+      setCameraResetSeq((n) => n + 1);
+      setActivityState(createInitialFheActivityState("blind-encrypt", true));
+    });
   };
 
   const handleScenePick = (pick: FheReactorPickAction) => {
@@ -366,6 +396,7 @@ export default function App() {
                 onToggleActivityAutoCycle={handleToggleActivityAutoCycle}
                 onSyncActivityState={setActivityState}
                 paused={simPaused}
+                docsOpen={docsOpen}
                 onTogglePause={() => setSimPaused((v) => !v)}
                 resetSignal={cameraResetSeq}
                 onResetCamera={() => setCameraResetSeq((n) => n + 1)}
@@ -411,7 +442,7 @@ export default function App() {
                   <button
                     key={s}
                     type="button"
-                    onClick={() => setScheme(s)}
+                    onClick={() => startTransition(() => setScheme(s))}
                     className={`vm-seg-btn ${scheme === s ? "vm-seg-btn-active" : ""}`}
                   >
                     {s}
@@ -430,7 +461,7 @@ export default function App() {
                   <button
                     key={deg}
                     type="button"
-                    onClick={() => setRingDegreeN(deg)}
+                    onClick={() => startTransition(() => setRingDegreeN(deg))}
                     className={`vm-seg-btn ${ringDegreeN === deg ? "vm-seg-btn-active" : ""}`}
                   >
                     {deg / 1024}K

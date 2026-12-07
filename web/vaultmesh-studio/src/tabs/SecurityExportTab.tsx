@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { startTransition, useDeferredValue, useMemo, useState } from "react";
 import { Check, Copy, Download, Shield } from "lucide-react";
 import SecurityFrontierChart from "../components/SecurityFrontierChart";
 import { estimateLatticeSecurity, SUPPORTED_RING_DEGREES } from "../engine/fheEngine";
@@ -20,18 +20,24 @@ export default function SecurityExportTab({ t }: SecurityExportTabProps) {
   const [exportFormat, setExportFormat] = useState<ExportFormat>("OPENFHE");
   const [copied, setCopied] = useState<boolean>(false);
 
+  const deferredScheme = useDeferredValue(scheme);
+  const deferredRingDegreeN = useDeferredValue(ringDegreeN);
+  const deferredLog2Q = useDeferredValue(log2Q);
+  const deferredSigma = useDeferredValue(sigma);
+  const deferredSecretDist = useDeferredValue(secretDist);
+
   const estimate = useMemo(
     () =>
       estimateLatticeSecurity({
-        scheme,
-        ringDegreeN,
-        log2Q,
-        errorStdDevSigma: sigma,
-        secretDistribution: secretDist,
+        scheme: deferredScheme,
+        ringDegreeN: deferredRingDegreeN,
+        log2Q: deferredLog2Q,
+        errorStdDevSigma: deferredSigma,
+        secretDistribution: deferredSecretDist,
         scaleBits: 40,
         plaintextModulusT: 65537
       }),
-    [scheme, ringDegreeN, log2Q, sigma, secretDist]
+    [deferredScheme, deferredRingDegreeN, deferredLog2Q, deferredSigma, deferredSecretDist]
   );
 
   const activeSnippet = useMemo(() => {
@@ -121,9 +127,11 @@ export default function SecurityExportTab({ t }: SecurityExportTabProps) {
                   key={n}
                   type="button"
                   onClick={() => {
-                    setRingDegreeN(n);
-                    const rec = n === 4096 ? 109 : n === 8192 ? 218 : n === 16384 ? 438 : 881;
-                    setLog2Q(rec);
+                    startTransition(() => {
+                      setRingDegreeN(n);
+                      const rec = n === 4096 ? 109 : n === 8192 ? 218 : n === 16384 ? 438 : 881;
+                      setLog2Q(rec);
+                    });
                   }}
                   className={`vm-seg-btn ${ringDegreeN === n ? "vm-seg-btn-active" : ""}`}
                 >

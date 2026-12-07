@@ -143,6 +143,12 @@ export interface TranslationPack {
   docsCopyMd: string;
   docsCopiedMd: string;
   docsCloseLabel: string;
+  btnTour: string;
+  tourLabelPrefix: string;
+  tourCancelHint: string;
+  btnSoundOff: string;
+  btnSoundOn: string;
+  soundAriaLabel: string;
 }
 
 export const TRANSLATIONS: Record<Locale, TranslationPack> = {
@@ -300,7 +306,13 @@ export const TRANSLATIONS: Record<Locale, TranslationPack> = {
     docsQuickJump: "QUICK SECTION JUMP",
     docsCopyMd: "Copy MD",
     docsCopiedMd: "Copied",
-    docsCloseLabel: "Close project documentation"
+    docsCloseLabel: "Close project documentation",
+    btnTour: "Tour",
+    tourLabelPrefix: "TOUR",
+    tourCancelHint: "Drag to exit tour",
+    btnSoundOff: "Sound: OFF",
+    btnSoundOn: "Sound: ON",
+    soundAriaLabel: "Toggle procedural FHE reactor foley audio"
   },
   vi: {
     brandTitle: "VAULTMESH FHE",
@@ -456,6 +468,12 @@ export const TRANSLATIONS: Record<Locale, TranslationPack> = {
     docsQuickJump: "MỤC LỤC NHANH",
     docsCopyMd: "Chép MD",
     docsCopiedMd: "Đã Chép",
-    docsCloseLabel: "Đóng tài liệu dự án"
+    docsCloseLabel: "Đóng tài liệu dự án",
+    btnTour: "Tham Quan",
+    tourLabelPrefix: "THAM QUAN",
+    tourCancelHint: "Kéo để thoát tour",
+    btnSoundOff: "Âm Thanh: TẮT",
+    btnSoundOn: "Âm Thanh: BẬT",
+    soundAriaLabel: "Bật hoặc tắt âm thanh mô phỏng lõi FHE"
   }
 };

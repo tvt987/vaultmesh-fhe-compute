@@ -1,14 +1,26 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
-import { Minus, Plus, RefreshCw, Scissors, Sparkles } from "lucide-react";
+import { Compass, Minus, Plus, RefreshCw, Scissors, Sparkles, Volume2, VolumeX } from "lucide-react";
 import type { AluGateId, CameraPreset, FheScheme, Locale, RingDegree } from "../engine/types";
 import {
   advanceFheActivityState,
   FHE_ACTIVITY_PHASES,
   getFheActivityPhase,
+  selectFheActivityPhase,
   type FheActivityDirectorState,
   type FheActivityPhaseId
 } from "../engines/fheActivityDirector";
+import { FheAudioFoleyEngine } from "../engines/fheAudioFoley";
+import {
+  advanceFheTourState,
+  cancelFheGuidedTour,
+  createInitialFheTourState,
+  FHE_GUIDED_TOUR_STOPS,
+  getFheTourStop,
+  jumpFheTourStop,
+  startFheGuidedTour,
+  type FheGuidedTourState
+} from "../engines/fheGuidedTour";
 import type { TranslationPack } from "../i18n/translations";
 import { StudioStageRuntime, type ChamberAtmospherePreset } from "../graphics";
 import { FheCryoReactorController, type FheReactorPickAction } from "../graphics/fheReactorScene";
@@ -37,6 +49,7 @@ interface NoiseTower3DProps {
   onToggleActivityAutoCycle: () => void;
   onSyncActivityState: (next: FheActivityDirectorState) => void;
   paused?: boolean;
+  docsOpen?: boolean;
   onTogglePause?: () => void;
   resetSignal?: number;
   onResetCamera?: () => void;
@@ -67,6 +80,7 @@ export default function NoiseTower3D({
   onToggleActivityAutoCycle,
   onSyncActivityState,
   paused = false,
+  docsOpen = false,
   onTogglePause,
   resetSignal = 0,
   onResetCamera,
@@ -79,15 +93,23 @@ export default function NoiseTower3D({
   const calloutBadgeRef = useRef<HTMLSpanElement | null>(null);
   const calloutSubRef = useRef<HTMLSpanElement | null>(null);
   const [webglFailed, setWebglFailed] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(false);
+  const [tourUi, setTourUi] = useState<{ active: boolean; stopIndex: number }>({
+    active: false,
+    stopIndex: 0
+  });
 
   const runtimeRef = useRef<StudioStageRuntime | null>(null);
   const controllerRef = useRef<FheCryoReactorController | null>(null);
+  const audioFoleyRef = useRef<FheAudioFoleyEngine | null>(null);
+  const tourRef = useRef<FheGuidedTourState>(createInitialFheTourState());
   const onScenePickRef = useRef(onScenePick);
   onScenePickRef.current = onScenePick;
   const onSyncActivityStateRef = useRef(onSyncActivityState);
   onSyncActivityStateRef.current = onSyncActivityState;
   const directorRef = useRef<FheActivityDirectorState>(activityState);
   const lastReportedPhaseRef = useRef<FheActivityPhaseId>(activityState.phaseId);
+  const prevAudioPhaseRef = useRef<FheActivityPhaseId>(activityState.phaseId);
 
   if (
     directorRef.current.phaseId !== activityState.phaseId ||
@@ -178,9 +200,46 @@ export default function NoiseTower3D({
     activityState.transitionCount
   ]);
 
+  const cancelTourGracefully = () => {
+    if (!tourRef.current.active) return;
+    const cancelled = cancelFheGuidedTour(tourRef.current);
+    tourRef.current = cancelled;
+    controllerRef.current?.setTourState(cancelled);
+    setTourUi({ active: false, stopIndex: cancelled.stopIndex });
+  };
+
+  useEffect(() => {
+    const foley = new FheAudioFoleyEngine();
+    audioFoleyRef.current = foley;
+    return () => {
+      foley.dispose();
+      audioFoleyRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    audioFoleyRef.current?.setExternalPaused(paused || docsOpen);
+  }, [paused, docsOpen]);
+
+  useEffect(() => {
+    audioFoleyRef.current?.updateTelemetry({
+      noiseRatio: noisePercent / 100,
+      circuitDepth: targetDepth,
+      overflowed
+    });
+  }, [noisePercent, targetDepth, overflowed]);
+
+  useEffect(() => {
+    if (prevAudioPhaseRef.current !== activityState.phaseId) {
+      prevAudioPhaseRef.current = activityState.phaseId;
+      audioFoleyRef.current?.notifyPhaseTransition(activityState.phaseId);
+    }
+  }, [activityState.phaseId]);
+
   useEffect(() => {
     if (bootstrapPulse > 0) {
       controllerRef.current?.triggerBootstrapSweep();
+      audioFoleyRef.current?.triggerBootstrapChime();
       const rt = runtimeRef.current;
       if (rt && (paused || rt.tierProfile.tier !== "balanced-swiftshader")) {
         rt.renderSingleFrame(0.016);
@@ -190,6 +249,7 @@ export default function NoiseTower3D({
 
   useEffect(() => {
     if (resetSignal > 0) {
+      cancelTourGracefully();
       controllerRef.current?.resetOrbit();
       const rt = runtimeRef.current;
       if (rt && (paused || rt.tierProfile.tier !== "balanced-swiftshader")) {
@@ -281,6 +341,9 @@ export default function NoiseTower3D({
         const dx = ev.clientX - lastX;
         const dy = ev.clientY - lastY;
         dragDistance += Math.hypot(dx, dy);
+        if (dragDistance > 3 && tourRef.current.active) {
+          cancelTourGracefully();
+        }
         controller.yawOffset += dx * 0.0075;
         controller.pitchOffset = Math.max(-1.8, Math.min(2.6, controller.pitchOffset + dy * 0.012));
         lastX = ev.clientX;
@@ -331,11 +394,18 @@ export default function NoiseTower3D({
     // Rule 12 Anti-Scroll-Trap: NEVER attach a non-passive wheel listener during bare scrolling!
     // Attach { passive: false } ONLY while Ctrl/Meta/Alt is held so bare wheel scrolls 100% natively
     // on Chromium's compositor thread with zero main-thread latency.
+    const onPassiveWheelCancelTour = () => {
+      if (tourRef.current.active) {
+        cancelTourGracefully();
+      }
+    };
+
     const onWheel = (ev: WheelEvent) => {
       if (!(ev.ctrlKey || ev.metaKey || ev.altKey)) {
         return;
       }
       ev.preventDefault();
+      cancelTourGracefully();
       controller.adjustZoom(ev.deltaY * 0.0008);
       if (runtime.tierProfile.tier !== "balanced-swiftshader") {
         runtime.renderSingleFrame(0);
@@ -367,6 +437,7 @@ export default function NoiseTower3D({
 
     domEl.addEventListener("pointerdown", onPointerDown);
     domEl.addEventListener("pointerleave", onPointerLeave);
+    domEl.addEventListener("wheel", onPassiveWheelCancelTour, { passive: true });
     window.addEventListener("pointermove", onPointerMove);
     window.addEventListener("pointerup", onPointerUp);
     window.addEventListener("keydown", onKeyDown);
@@ -375,12 +446,42 @@ export default function NoiseTower3D({
 
     runtime.start((dt, elapsedSec, scratch) => {
       if (dt > 0) {
-        const nextDirector = advanceFheActivityState(directorRef.current, dt);
-        directorRef.current = nextDirector;
-        controller.setActivityState(nextDirector);
-        if (nextDirector.phaseId !== lastReportedPhaseRef.current) {
-          lastReportedPhaseRef.current = nextDirector.phaseId;
-          onSyncActivityStateRef.current(nextDirector);
+        if (tourRef.current.active) {
+          let remaining =
+            runtime.tierProfile.tier === "balanced-swiftshader"
+              ? Math.min(0.18, Math.max(dt, runtime.lastWallDtSec))
+              : dt;
+          let nextTour = tourRef.current;
+          const prevStopIdx = nextTour.stopIndex;
+          while (remaining > 0.0001 && nextTour.active) {
+            const step = remaining > 0.05 ? 0.05 : remaining;
+            nextTour = advanceFheTourState(nextTour, step);
+            remaining -= step;
+          }
+          tourRef.current = nextTour;
+          controller.setTourState(nextTour);
+          if (nextTour.stopIndex !== prevStopIdx) {
+            const stopSpec = getFheTourStop(nextTour.stopIndex);
+            setTourUi({ active: nextTour.active, stopIndex: nextTour.stopIndex });
+            const syncedDir = selectFheActivityPhase(directorRef.current, stopSpec.recommendedPhaseId, {
+              keepAutoCycle: false
+            });
+            directorRef.current = syncedDir;
+            controller.setActivityState(syncedDir);
+            lastReportedPhaseRef.current = syncedDir.phaseId;
+            onSyncActivityStateRef.current(syncedDir);
+            if (stopSpec.recommendedPhaseId === "bootstrap-scrub") {
+              controller.triggerBootstrapSweep();
+            }
+          }
+        } else {
+          const nextDirector = advanceFheActivityState(directorRef.current, dt);
+          directorRef.current = nextDirector;
+          controller.setActivityState(nextDirector);
+          if (nextDirector.phaseId !== lastReportedPhaseRef.current) {
+            lastReportedPhaseRef.current = nextDirector.phaseId;
+            onSyncActivityStateRef.current(nextDirector);
+          }
         }
       }
       controller.updateFrame(dt, elapsedSec, scratch);
@@ -392,6 +493,7 @@ export default function NoiseTower3D({
     return () => {
       domEl.removeEventListener("pointerdown", onPointerDown);
       domEl.removeEventListener("pointerleave", onPointerLeave);
+      domEl.removeEventListener("wheel", onPassiveWheelCancelTour);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerup", onPointerUp);
       window.removeEventListener("keydown", onKeyDown);
@@ -405,12 +507,61 @@ export default function NoiseTower3D({
   }, []);
 
   const handleZoomStep = (delta: number) => {
+    cancelTourGracefully();
     controllerRef.current?.adjustZoom(delta);
     const rt = runtimeRef.current;
     if (rt && (paused || rt.tierProfile.tier !== "balanced-swiftshader")) {
       rt.renderSingleFrame(0);
     }
     syncCalloutDom();
+  };
+
+  const handleToggleTour = () => {
+    if (tourRef.current.active) {
+      cancelTourGracefully();
+      return;
+    }
+    const pose = controllerRef.current?.getCameraPose() ?? {
+      pos: [0.35, 2.55, 11.15] as const,
+      look: [-0.82, 0.24, 0.05] as const
+    };
+    const started = startFheGuidedTour(pose.pos, pose.look, 0);
+    tourRef.current = started;
+    controllerRef.current?.setTourState(started);
+    setTourUi({ active: true, stopIndex: started.stopIndex });
+
+    const firstStop = getFheTourStop(started.stopIndex);
+    const syncedDir = selectFheActivityPhase(directorRef.current, firstStop.recommendedPhaseId, {
+      keepAutoCycle: false
+    });
+    directorRef.current = syncedDir;
+    controllerRef.current?.setActivityState(syncedDir);
+    lastReportedPhaseRef.current = syncedDir.phaseId;
+    onSyncActivityState(syncedDir);
+
+    const rt = runtimeRef.current;
+    if (rt && (paused || rt.tierProfile.tier !== "balanced-swiftshader")) {
+      rt.renderSingleFrame(0.016);
+    }
+  };
+
+  const handleSelectPhaseFromBar = (phaseId: FheActivityPhaseId) => {
+    onSelectActivityPhase(phaseId);
+    if (tourRef.current.active && controllerRef.current) {
+      const matching = FHE_GUIDED_TOUR_STOPS.find((s) => s.recommendedPhaseId === phaseId);
+      if (matching) {
+        const pose = controllerRef.current.getCameraPose();
+        const jumped = jumpFheTourStop(tourRef.current, pose.pos, pose.look, matching.index);
+        tourRef.current = jumped;
+        controllerRef.current.setTourState(jumped);
+        setTourUi({ active: true, stopIndex: jumped.stopIndex });
+      }
+    }
+  };
+
+  const handleToggleSound = () => {
+    const next = audioFoleyRef.current?.toggle() ?? false;
+    setSoundEnabled(next);
   };
 
   const coreColorCss = overflowed || noisePercent >= 84
@@ -428,6 +579,8 @@ export default function NoiseTower3D({
 
   const activePhaseSpec = getFheActivityPhase(activityState.phaseId);
   const activePhaseCopy = activePhaseSpec.labels[locale];
+  const activeTourStop = getFheTourStop(tourUi.stopIndex);
+  const activeTourCopy = activeTourStop.labels[locale];
 
   return (
     <div className="vm-stage-wrap" data-testid="hero-3d-stage">
@@ -491,8 +644,11 @@ export default function NoiseTower3D({
             <button
               key={cam.id}
               type="button"
-              onClick={() => onCameraChange(cam.id)}
-              className={`vm-cam-btn ${cameraPreset === cam.id ? "vm-cam-btn-active" : ""}`}
+              onClick={() => {
+                cancelTourGracefully();
+                onCameraChange(cam.id);
+              }}
+              className={`vm-cam-btn ${!tourUi.active && cameraPreset === cam.id ? "vm-cam-btn-active" : ""}`}
               data-cam-preset={cam.id}
             >
               {cam.label}
@@ -539,6 +695,7 @@ export default function NoiseTower3D({
           <button
             type="button"
             onClick={() => {
+              cancelTourGracefully();
               onCameraChange("HERO");
               controllerRef.current?.resetOrbit();
               runtimeRef.current?.renderSingleFrame(0);
@@ -572,6 +729,35 @@ export default function NoiseTower3D({
             ))}
           </div>
 
+          <div className="vm-stage-cameras vm-stage-tour-audio" role="group" aria-label="Tour and Foley Audio">
+            <button
+              type="button"
+              onClick={handleToggleTour}
+              aria-pressed={tourUi.active}
+              className={`vm-cam-btn ${tourUi.active ? "vm-cam-btn-cyan" : ""}`}
+              data-testid="btn-guided-tour"
+              title={tourUi.active ? t.tourCancelHint : activeTourCopy.title}
+            >
+              <Compass size={11} />
+              <span>
+                {tourUi.active
+                  ? `${t.btnTour} ${activeTourStop.stepCode}/0${FHE_GUIDED_TOUR_STOPS.length}`
+                  : t.btnTour}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={handleToggleSound}
+              aria-pressed={soundEnabled}
+              aria-label={t.soundAriaLabel}
+              className={`vm-cam-btn ${soundEnabled ? "vm-cam-btn-emerald" : ""}`}
+              data-testid="btn-audio-foley"
+            >
+              {soundEnabled ? <Volume2 size={11} /> : <VolumeX size={11} />}
+              <span>{soundEnabled ? t.btnSoundOn : t.btnSoundOff}</span>
+            </button>
+          </div>
+
           {!webglFailed && (
             <span
               ref={fpsPillRef}
@@ -593,9 +779,18 @@ export default function NoiseTower3D({
             {scheme} · N={ringDegreeN} · L={targetDepth} · {noisePercent.toFixed(1)}% Q · {atmosphereLabel} ·{" "}
             {cutawayEnabled ? t.cutawayOpen : t.cutawaySealed} · {activeGate}
           </span>
-          <span className="vm-stage-telemetry">
-            {t.hudBudgetLabel}: {remainingBudgetBits.toFixed(1)}/{effectiveLog2Q.toFixed(0)}b · {t.hudZoomHint}
-          </span>
+          {tourUi.active ? (
+            <span
+              className="vm-stage-telemetry vm-stage-telemetry-tour"
+              data-testid="hud-tour-stop"
+            >
+              {t.tourLabelPrefix} {activeTourStop.stepCode}/0{FHE_GUIDED_TOUR_STOPS.length} · {activeTourCopy.title}
+            </span>
+          ) : (
+            <span className="vm-stage-telemetry">
+              {t.hudBudgetLabel}: {remainingBudgetBits.toFixed(1)}/{effectiveLog2Q.toFixed(0)}b · {t.hudZoomHint}
+            </span>
+          )}
         </div>
 
         <div
@@ -624,7 +819,7 @@ export default function NoiseTower3D({
                   <button
                     key={phase.id}
                     type="button"
-                    onClick={() => onSelectActivityPhase(phase.id)}
+                    onClick={() => handleSelectPhaseFromBar(phase.id)}
                     aria-pressed={isActive}
                     data-activity-phase={phase.id}
                     className={`vm-living-phase-btn ${isActive ? "vm-living-phase-btn-active" : ""}`}

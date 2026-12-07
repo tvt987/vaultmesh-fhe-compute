@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { startTransition, useDeferredValue, useMemo, useState } from "react";
 import { Lock, ShieldCheck, ShieldAlert } from "lucide-react";
 import SigmoidChart from "../components/SigmoidChart";
 import {
@@ -25,8 +25,10 @@ export default function BlindInferenceTab({ t }: BlindInferenceTabProps) {
   const [scaleBits, setScaleBits] = useState<number>(40);
 
   const handleDomainSwitch = (nextDomain: BlindModelDomain) => {
-    setDomain(nextDomain);
-    setFeatures(getDefaultFeatures(nextDomain));
+    startTransition(() => {
+      setDomain(nextDomain);
+      setFeatures(getDefaultFeatures(nextDomain));
+    });
   };
 
   const updateFeature = (idx: number, val: number) => {
@@ -37,18 +39,34 @@ export default function BlindInferenceTab({ t }: BlindInferenceTabProps) {
     });
   };
 
+  const deferredDomain = useDeferredValue(domain);
+  const deferredScheme = useDeferredValue(scheme);
+  const deferredRingDegreeN = useDeferredValue(ringDegreeN);
+  const deferredFeatures = useDeferredValue(features);
+  const deferredEnsembleLayers = useDeferredValue(ensembleLayers);
+  const deferredEnableBootstrapping = useDeferredValue(enableBootstrapping);
+  const deferredScaleBits = useDeferredValue(scaleBits);
+
   const result = useMemo(
     () =>
       evaluateBlindInference({
-        domain,
-        scheme,
-        ringDegreeN,
-        features,
-        ensembleLayers,
-        enableBootstrapping,
-        scaleBits
+        domain: deferredDomain,
+        scheme: deferredScheme,
+        ringDegreeN: deferredRingDegreeN,
+        features: deferredFeatures,
+        ensembleLayers: deferredEnsembleLayers,
+        enableBootstrapping: deferredEnableBootstrapping,
+        scaleBits: deferredScaleBits
       }),
-    [domain, scheme, ringDegreeN, features, ensembleLayers, enableBootstrapping, scaleBits]
+    [
+      deferredDomain,
+      deferredScheme,
+      deferredRingDegreeN,
+      deferredFeatures,
+      deferredEnsembleLayers,
+      deferredEnableBootstrapping,
+      deferredScaleBits
+    ]
   );
 
   const featureLabels = domain === "CreditScoring" ? t.creditFeatures : t.medicalFeatures;

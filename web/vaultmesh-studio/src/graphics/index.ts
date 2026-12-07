@@ -38,9 +38,17 @@ export {
   inspectSceneTelemetry,
   publishStageMetrics,
   type RenderTier,
+  type RenderTierProfile,
   type TvtStageMetrics,
   type StageScratchPool
 } from "./studioStageRuntime";
+
+export {
+  createLazyBloomPipeline,
+  isIntegratedGpuRenderer,
+  shouldEnableLazyBloom,
+  type LazyBloomPipeline
+} from "./lazyPostProcessing";
 
 export {
   HoverCalloutManager,

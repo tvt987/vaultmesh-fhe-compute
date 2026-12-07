@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { startTransition, useDeferredValue, useMemo, useState } from "react";
 import BenchChart from "../components/BenchChart";
 import { getSchemeAccent, runSchemeBenchmark, SUPPORTED_RING_DEGREES } from "../engine/fheEngine";
 import type { RingDegree } from "../engine/types";
@@ -13,9 +13,12 @@ export default function SchemeBenchTab({ t }: SchemeBenchTabProps) {
   const [targetDepth, setTargetDepth] = useState<number>(8);
   const [chartRingN, setChartRingN] = useState<RingDegree>(16384);
 
+  const deferredTargetDepth = useDeferredValue(targetDepth);
+  const deferredSecurityBits = useDeferredValue(securityBits);
+
   const bench = useMemo(
-    () => runSchemeBenchmark(targetDepth, securityBits),
-    [targetDepth, securityBits]
+    () => runSchemeBenchmark(deferredTargetDepth, deferredSecurityBits),
+    [deferredTargetDepth, deferredSecurityBits]
   );
 
   return (
@@ -39,7 +42,7 @@ export default function SchemeBenchTab({ t }: SchemeBenchTabProps) {
                 <button
                   key={bits}
                   type="button"
-                  onClick={() => setSecurityBits(bits)}
+                  onClick={() => startTransition(() => setSecurityBits(bits))}
                   className={`vm-seg-btn ${securityBits === bits ? "vm-seg-btn-active" : ""}`}
                 >
                   {bits}-bit

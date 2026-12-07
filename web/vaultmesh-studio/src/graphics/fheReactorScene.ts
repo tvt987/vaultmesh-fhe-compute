@@ -6,6 +6,12 @@ import {
   type FheActivityDirectorState
 } from "../engines/fheActivityDirector";
 import {
+  createInitialFheTourState,
+  sampleFheTourCamera,
+  type FheGuidedTourState,
+  type Vec3Tuple
+} from "../engines/fheGuidedTour";
+import {
   createBrushedMetalPbr,
   createCopperPcbPbr,
   createFheNoiseFluidMaterial,
@@ -107,6 +113,7 @@ export class FheCryoReactorController {
   private readonly pickTargets: THREE.Object3D[] = [];
   private readonly livingActors: LivingFheActorsAssembly;
   private readonly fallbackActivityState = createInitialFheActivityState();
+  private tourState: FheGuidedTourState = createInitialFheTourState();
 
   private readonly currentCamPos = new THREE.Vector3(...CAMERA_PRESET_VIEWS.HERO.pos);
   private readonly currentLookAt = new THREE.Vector3(...CAMERA_PRESET_VIEWS.HERO.look);
@@ -153,10 +160,11 @@ export class FheCryoReactorController {
     this.hemiLight = new THREE.HemisphereLight(0x7b66a8, 0x241815, 0.72);
     this.scene.add(this.hemiLight);
 
+    const clampedShadowSize = Math.min(1024, Math.max(256, Math.floor(shadowMapSize)));
     this.keyLight = new THREE.DirectionalLight(0xf6dcc6, 2.55);
     this.keyLight.position.set(7.5, 11.5, 6.5);
     this.keyLight.castShadow = true;
-    this.keyLight.shadow.mapSize.set(shadowMapSize, shadowMapSize);
+    this.keyLight.shadow.mapSize.set(clampedShadowSize, clampedShadowSize);
     this.keyLight.shadow.camera.near = 1.0;
     this.keyLight.shadow.camera.far = 32.0;
     const d = 6.8;
@@ -862,6 +870,17 @@ export class FheCryoReactorController {
     this.state.activityState = next;
   }
 
+  public setTourState(next: FheGuidedTourState): void {
+    this.tourState = next;
+  }
+
+  public getCameraPose(): { pos: Vec3Tuple; look: Vec3Tuple } {
+    return {
+      pos: [this.currentCamPos.x, this.currentCamPos.y, this.currentCamPos.z],
+      look: [this.currentLookAt.x, this.currentLookAt.y, this.currentLookAt.z]
+    };
+  }
+
   public resetOrbit(): void {
     this.yawOffset = 0;
     this.pitchOffset = 0;
@@ -1137,25 +1156,31 @@ export class FheCryoReactorController {
     }
     this.packetInstanced.instanceMatrix.needsUpdate = true;
 
-    // 8. Smooth framerate-independent camera transition + user orbit/zoom
-    const presetTarget = CAMERA_PRESET_VIEWS[s.cameraPreset];
-    const baseR = Math.hypot(presetTarget.pos[0], presetTarget.pos[2]) * this.zoomScale;
-    const sway = Math.sin(elapsedSec * 0.22) * 0.028;
-    const orbitAngle = Math.atan2(presetTarget.pos[0], presetTarget.pos[2]) + this.yawOffset + sway;
-
-    scratch.vec3D.set(
-      Math.sin(orbitAngle) * baseR,
-      Math.max(0.75, presetTarget.pos[1] * this.zoomScale + this.pitchOffset),
-      Math.cos(orbitAngle) * baseR
-    );
-    const targetLook = scratch.vec3C.set(presetTarget.look[0], presetTarget.look[1], presetTarget.look[2]);
-
-    if (dt > 0) {
-      dampVector3(this.currentCamPos, scratch.vec3D, 5.2, dt);
-      dampVector3(this.currentLookAt, targetLook, 5.2, dt);
-    } else {
+    // 8. Smooth framerate-independent camera transition (Guided C2 Tour OR Preset + Orbit/Zoom)
+    if (this.tourState.active) {
+      sampleFheTourCamera(this.tourState, elapsedSec, scratch.vec3D, scratch.vec3C);
       this.currentCamPos.copy(scratch.vec3D);
-      this.currentLookAt.copy(targetLook);
+      this.currentLookAt.copy(scratch.vec3C);
+    } else {
+      const presetTarget = CAMERA_PRESET_VIEWS[s.cameraPreset];
+      const baseR = Math.hypot(presetTarget.pos[0], presetTarget.pos[2]) * this.zoomScale;
+      const sway = Math.sin(elapsedSec * 0.22) * 0.028;
+      const orbitAngle = Math.atan2(presetTarget.pos[0], presetTarget.pos[2]) + this.yawOffset + sway;
+
+      scratch.vec3D.set(
+        Math.sin(orbitAngle) * baseR,
+        Math.max(0.75, presetTarget.pos[1] * this.zoomScale + this.pitchOffset),
+        Math.cos(orbitAngle) * baseR
+      );
+      const targetLook = scratch.vec3C.set(presetTarget.look[0], presetTarget.look[1], presetTarget.look[2]);
+
+      if (dt > 0) {
+        dampVector3(this.currentCamPos, scratch.vec3D, 5.2, dt);
+        dampVector3(this.currentLookAt, targetLook, 5.2, dt);
+      } else {
+        this.currentCamPos.copy(scratch.vec3D);
+        this.currentLookAt.copy(targetLook);
+      }
     }
 
     this.camera.position.copy(this.currentCamPos);
